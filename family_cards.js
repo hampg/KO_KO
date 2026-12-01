@@ -1,0 +1,41 @@
+"use strict";
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+const recordKinds = {
+  branch:"Családi ágak", person:"Személyek", relationship:"Rokonság", journal:"Kutatási napló",
+  finding:"Eredmények", question:"Nyitott kérdések", source:"Források", image:"Dokumentumképek",
+  place:"Helyek", contribution:"Családi közlések", observation:"Megfigyelések", hypothesis:"Feltevések",
+  correction:"Helyesbítések", life_event:"Életúti események",
+};
+const factLabels = {
+  supported:"Bizonyítékokkal alátámasztva", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
+  unresolved:"Nyitott kérdés", refuted:"Cáfolt feltevés", reported:"Közölt emlék vagy adat",
+  facsimile:"Oldalkép ellenőrizve", excerpt:"Keresőkivonat", ocr:"Gépi szöveg", original:"Eredeti irat",
+  family_report:"Családi közlés", unverified:"Ellenőrzésre vár",
+  executed:"Elvégzett munka", planned:"Tervezett munka", interpretation:"Értelmezés", correction:"Helyesbítés",
+  parent_child:"Szülő és gyermek", partners:"Társak", siblings:"Testvérek", other:"Egyéb kapcsolat",
+  verbatim:"Betűhű átirat", paraphrase:"Parafrázis", translation:"Fordítás", observation:"Megfigyelés",
+};
+const hrefRecord = row => `#tetel/${encodeURIComponent(row.publication_id)}/${row.version}`;
+
+function familyCard(row, byId, imageURL, makeLink = hrefRecord) {
+  const f = row.facts;
+  const summary = [historicalDate(f.date),f.locator,f.repository,factLabels[f.certainty],factLabels[f.verification],
+    factLabels[f.episode],factLabels[f.relationship],factLabels[f.text_kind]].filter(Boolean);
+  const safeUrl = f.url && /^https:\/\//i.test(f.url) ? f.url : "";
+  const related = row.references.map(ref => byId.get(ref.publication_id)).filter(Boolean);
+  return `<article class="record publication-card${row.kind === "question" ? " historical-question" : ""}">
+    <h2>${esc(row.title)}</h2>
+    ${summary.length ? `<p class="subtext">${summary.map(esc).join(" · ")}</p>` : ""}
+    ${imageURL ? `<img class="release-image" src="${esc(imageURL)}" alt="${esc(row.title)}" loading="lazy">` : ""}
+    ${row.text ? `<p class="receipt-text">${esc(row.text)}</p>` : ""}
+    ${f.uncertainty ? `<p class="subtext">${esc(f.uncertainty)}</p>` : ""}
+    ${f.information_gain ? `<p>${esc(f.information_gain)}</p>` : ""}
+    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Eredeti forrás</a></p>` : ""}
+    ${f.prompt ? `<p>${esc(f.prompt)}</p>` : ""}
+    ${related.length ? `<p class="links">${related.map(ref => `<a href="${esc(makeLink(ref))}">${esc(ref.title)}</a>`).join("")}</p>` : ""}
+    ${row.rights_basis ? `<p class="subtext">${esc(row.rights_basis)}</p>` : ""}
+    ${row.media?.basis ? `<p class="subtext">${esc(row.media.basis)}</p>` : ""}
+  </article>`;
+}

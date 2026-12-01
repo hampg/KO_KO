@@ -1,0 +1,622 @@
+"use strict";
+
+globalThis.pedigree = (() => {
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
+  })[char]);
+  const statusNames = {
+    verified:"Eredeti forrással igazolt", reported:"Közölt, ellenőrzésre vár",
+    hypothesis:"Feltételezett", disputed:"Vitatott", unknown:"Ismeretlen őshely",
+  };
+  const glyph = { verified:"●", reported:"◐", hypothesis:"◇", disputed:"×", unknown:"○" };
+  const ordinal = new Intl.NumberFormat("hu");
+  const edgeRole = {father:"Apa", mother:"Anya"};
+  const maxDepth = 7;
+
+  function slots(graph, root, depth, branch = "") {
+    if (!graph?.people[root]) return [];
+    const edges = new Map();
+    for (const edge of graph.parents) {
+      if (!graph.people[edge.parent]) continue;
+      const key = edge.child + "/" + edge.role;
+      const ordered = edges.get(key) || new Map();
+      const item = ordered.get(edge.parent);
+      const weight = ["hypothesis","reported","verified","disputed"];
+      if (!item || weight.indexOf(edge.status) > weight.indexOf(item.status)) ordered.set(edge.parent,edge);
+      edges.set(key, ordered);
+    }
+    const scoped = graph.roots.includes(root) && Boolean(graph.branch_slots);
+    const branchSlots = graph.branch_slots ?? {};
+    const target = scoped && branch ? Number(Object.keys(branchSlots).find(key => branchSlots[key] === branch)) : 0;
+    const result = [];
+    function visit(index, parentSlot, generation, id, seen, inherited, options, role) {
+      if (target && generation >= 2 && inherited !== branch && branchSlots[index] !== branch) return;
+      if (target && generation < 2 && index > 1 && target >> (2-generation) !== index) return;
+      const currentBranch = (scoped ? branchSlots[index] : graph.people[id]?.branch) || inherited;
+      const status = options.length && !id ? "disputed" : options[0]?.status || "unknown";
+      const slot = { index, generation, parentSlot, id, status, options, role, branch:currentBranch };
+      result.push(slot);
+      if (generation === depth) return;
+      const ancestry = new Set(seen);
+      if (id) ancestry.add(id);
+      for (const [offset, role] of ["father","mother"].entries()) {
+        const candidates = [...(edges.get(id + "/" + role)?.values() ?? [])];
+        const candidate = candidates.length === 1 ? candidates[0] : null;
+        const parent = candidate && !ancestry.has(candidate.parent) ? candidate.parent : null;
+        visit(index*2 + offset, index, generation+1, parent, ancestry, currentBranch, candidates, role);
+      }
+    }
+    visit(1,null,0,root,new Set(),"",[],"");
+    if (!scoped && branch) {
+      const path = new Set([1]);
+      for (const row of result) if (row.branch === branch) {
+        for (let key = row.index; key >= 1; key >>= 1) path.add(key);
+      }
+      return result.filter(row => path.has(row.index));
+    }
+    return result;
+  }
+
+  function displayedSlots(graph, root, branch = "") {
+    const full = slots(graph,root,maxDepth,branch);
+    const depth = Math.max(0,...full.filter(row => row.id || row.options.length).map(row => row.generation));
+    return full.filter(row => row.generation <= depth);
+  }
+
+  function metrics(list, graph) {
+    const ancestors = list.filter(row => row.generation > 0);
+    const known = ancestors.filter(row => row.id);
+    const unique = new Set(known.map(row => row.id));
+    const reached = Math.max(0,...known.map(row => row.generation));
+    let full = 0;
+    for (let g=1; g<=reached; g++) {
+      const generation = ancestors.filter(row => row.generation === g);
+      if (!generation.length || generation.some(row => !row.id)) break;
+      full = g;
+    }
+    const edges = new Map();
+    for (const row of ancestors) {
+      for (const option of row.options) {
+        const key = [option.child,option.parent,option.role].join("/");
+        const rank = row.status === "disputed" ? "disputed" : option.status;
+        if (edges.get(key) !== "disputed") edges.set(key,rank);
+      }
+    }
+    return {slots:ancestors.length, known:known.length, unique:unique.size, reached, full,
+      depth:Math.max(0,...ancestors.map(row => row.generation)), links:edges.size,
+      verified:[...edges.values()].filter(value => value === "verified").length,
+      reported:[...edges.values()].filter(value => value === "reported").length,
+      hypotheses:[...edges.values()].filter(value => value === "hypothesis").length,
+      disputed:[...edges.values()].filter(value => value === "disputed").length,
+      events:[...unique].reduce((total,id) => total + (graph.people[id]?.events ?? []).filter(event => event.status === "verified").length, 0)};
+  }
+
+  function openQuestion(row) {
+    return ["open", "unresolved", "active"].includes(row.facts.question_status);
+  }
+
+  function releaseTree(latest) {
+    const records = [...latest.values()];
+    const kindByPerson = new Map();
+    for (const row of records) for (const ref of row.references) {
+      if (ref.role !== "person") continue;
+      const key = ref.publication_id;
+      if (!kindByPerson.has(key)) kindByPerson.set(key,[]);
+      kindByPerson.get(key).push(row);
+    }
+    const rows = records.filter(row => row.kind === "person");
+    const people = Object.fromEntries(rows.map(row => {
+      const links = kindByPerson.get(row.publication_id) || [];
+      const refs = kind => [...row.references.map(ref => latest.get(ref.publication_id)),...links]
+        .filter(other => other?.kind === kind);
+      const distinct = kind => [...new Map(refs(kind).map(other => [other.publication_id,other])).values()];
+      const url = other => "#tetel/" + encodeURIComponent(other.publication_id) + "/" + other.version;
+      return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text,
+        names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
+        places:distinct("place").map(place => place.title), events:distinct("life_event").map(event => ({
+          label:event.title,date:event.facts.date,detail:event.text,
+          status:event.facts.certainty === "supported" && ["original","facsimile"].includes(event.facts.verification) ? "verified" : "reported",
+          url:url(event),
+        })), sources:distinct("source").map(source => ({label:source.title,url:url(source)})),
+        questions:distinct("question").filter(openQuestion)
+          .map(question => ({label:question.title,url:url(question)})),
+        findings:distinct("finding").map(finding => ({statement:finding.title,url:url(finding)})),
+      }];
+    }));
+    const parents = records.filter(row => row.kind === "relationship" && row.facts.relationship === "parent_child" &&
+      row.facts.certainty !== "refuted").flatMap(row => {
+      const child = row.references.find(ref => ref.role === "child")?.publication_id;
+      const parent = row.references.find(ref => ["father","mother"].includes(ref.role));
+      if (!people[child] || !people[parent?.publication_id] || child === parent.publication_id) return [];
+      const cited = row.references.filter(ref => ["source","evidence"].includes(ref.role))
+        .map(ref => latest.get(ref.publication_id)).filter(Boolean);
+      const evidence = cited.some(item => ["source","observation"].includes(item.kind) &&
+        ["facsimile","original"].includes(item.facts.verification));
+      const status = row.facts.certainty === "disputed" ? "disputed" :
+        row.facts.certainty === "supported" && evidence ? "verified" :
+        row.facts.certainty === "reported" ? "reported" : "hypothesis";
+      return [{id:row.publication_id,child,parent:parent.publication_id,role:parent.role,status,url:urlFor(row)}];
+    });
+    function urlFor(row) {
+      return "#tetel/" + encodeURIComponent(row.publication_id) + "/" + row.version;
+    }
+    const ancestorIds = new Set(parents.map(row => row.parent));
+    const roots = Object.keys(people).filter(id => !ancestorIds.has(id));
+    const branches = Object.fromEntries(records.filter(row => row.kind === "branch" && rows.some(person =>
+      person.references.some(ref => ref.role === "branch" && ref.publication_id === row.publication_id)))
+      .map(row => [row.publication_id,row.title]));
+    for (const row of rows) {
+      const branch = row.references.find(ref => ref.role === "branch" && Object.hasOwn(branches,ref.publication_id));
+      if (branch) people[row.publication_id].branch = branch.publication_id;
+    }
+    return {people,parents,roots:roots.length ? roots : Object.keys(people),branches,maternal:false};
+  }
+
+  function label(graph, row) {
+    const title = row.id ? graph.people[row.id].name : row.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely";
+    return [title, row.generation ? statusNames[row.status] : "0. generáció", row.role && edgeRole[row.role], graph.branches[row.branch]]
+      .filter(Boolean).join(" · ");
+  }
+
+  function place(generation, index, gap = 0) {
+    const offset = index - 2**generation;
+    return (offset + gap) * (180 / 2**generation) - 180;
+  }
+
+  function polar(radius, angle) {
+    const radians = angle * Math.PI / 180;
+    return [500+radius*Math.cos(radians), 478+radius*Math.sin(radians)];
+  }
+
+  function sector(inner, outer, begin, end) {
+    const a = polar(outer,begin), b = polar(outer,end), c = polar(inner,end), d = polar(inner,begin);
+    return `M${a} A${outer},${outer} 0 ${end-begin>180 ? 1:0} 1 ${b} L${c} A${inner},${inner} 0 0 0 ${d} Z`;
+  }
+
+  function titleFor(graph,row) {
+    return row.id ? (!row.generation && graph.roots.includes(row.id) && graph.root_label || graph.people[row.id].diagram_name || graph.people[row.id].name)
+      : row.options.length > 1 ? "Jelöltek" : "";
+  }
+
+  function branchTone(graph, branch) {
+    return graph.branch_slots ? Object.values(graph.branch_slots).indexOf(branch) : -1;
+  }
+
+  function svgLink(graph,row,content) {
+    return `<a tabindex="${row.index === 1 ? 0 : -1}" href="#oshely" data-slot="${row.index}" class="ped-slot is-${row.generation ? row.status : "root"}" data-branch="${escape(row.branch)}" data-branch-tone="${branchTone(graph,row.branch)}" aria-label="${escape(label(graph,row))}">${content}</a>`;
+  }
+
+  function splitName(name) {
+    const words = name.split(" ");
+    let best = [name];
+    for (let i = 1; i < words.length; i++) {
+      const pair = [words.slice(0,i).join(" "), words.slice(i).join(" ")];
+      if (Math.max(...pair.map(text => text.length)) < Math.max(...best.map(text => text.length))) best = pair;
+    }
+    return best;
+  }
+
+  function svgLines(lines) {
+    return `<text>${lines.map((line,index) => `<tspan x="0" y="${(index - (lines.length - 1)/2)*1.12}em">${escape(line)}</tspan>`).join("")}</text>`;
+  }
+
+  function fan(graph,list,depth) {
+    const spacing = 400 / (Math.max(1,depth) + 2.8);
+    const firstRing = spacing * 3.8;
+    const shapes = list.map(row => {
+      if (!row.generation) return svgLink(graph,row,`<rect x="444" y="456" width="112" height="35" rx="3"/>
+        <text class="fan-root" x="500" y="474">${escape(titleFor(graph,row))}</text>`);
+      const begin = place(row.generation,row.index), end = begin + 180/2**row.generation;
+      const gap = Math.min(.17,(end-begin)*.1);
+      const start = begin + gap, stop = end - gap;
+      const inner = 55 + (row.generation > 1 ? firstRing + (row.generation-2)*spacing : 0);
+      const outer = inner + (row.generation === 1 ? firstRing : spacing) - 2;
+      const angle = (start+stop)/2;
+      const [x,y] = polar((inner+outer)/2,angle);
+      const rotation = row.generation === 1 ? 0 : angle+90;
+      const name = titleFor(graph,row);
+      const formatted = name && glyph[row.status] + " " + name;
+      const split = splitName(name);
+      if (split.length > 1) {
+        const shorter = split[0].length <= split[1].length ? 0 : 1;
+        split[shorter] = glyph[row.status] + " " + split[shorter];
+      }
+      return svgLink(graph,row,`<path d="${sector(inner,outer,start,stop)}"/>
+        ${formatted ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
+          ${svgLines([formatted])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
+    });
+    return `<svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
+      <defs><pattern id="ped-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs>
+      ${shapes.slice(1).join("")}${shapes[0] ?? ""}
+    </svg>`;
+  }
+
+  function labelFits(box, matrix, [inner,outer,start,stop]) {
+    const margin = 2;
+    const corners = [[box.x-margin,box.y-margin],[box.x+box.width+margin,box.y-margin],
+      [box.x+box.width+margin,box.y+box.height+margin],[box.x-margin,box.y+box.height+margin]]
+      .map(([x,y]) => new DOMPoint(x,y).matrixTransform(matrix))
+      .map(point => [point.x-500, point.y-478]);
+    return corners.every(([x,y], index) => {
+      const phi = Math.atan2(y,x)*180/Math.PI;
+      const [u,v] = corners[(index+1)%4];
+      const dx = u-x, dy = v-y;
+      const t = Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy)));
+      return phi >= start && phi <= stop && Math.hypot(x,y) <= outer && Math.hypot(x+t*dx,y+t*dy) >= inner;
+    });
+  }
+
+  function fitFanLabels(svg, baseScale) {
+    if (!baseScale) return;
+    const root = svg.querySelector(".fan-root");
+    if (root) root.style.fontSize = (12/baseScale) + "px";
+    for (const group of svg.querySelectorAll(".fan-label")) {
+      const bounds = group.dataset.bounds.split(",").map(Number);
+      const first = group.dataset.generation === "1";
+      for (const text of group.children) text.setAttribute("visibility","hidden");
+      group.setAttribute("visibility","hidden");
+      const sizes = first ? [11,10] : [11];
+      for (const size of sizes) {
+        group.style.fontSize = (size/baseScale) + "px";
+        let placed = false;
+        for (const text of group.children) {
+          const box = text.getBBox();
+          for (const fraction of first ? [.5,.58,.64,.42] : [.5]) {
+            if (first) {
+              const [inner,outer,start,stop] = bounds;
+              const [x,y] = polar(inner + (outer-inner)*fraction,(start+stop)/2);
+              group.setAttribute("transform",`translate(${x} ${y}) rotate(0)`);
+            }
+            if (!labelFits(box,group.transform.baseVal.consolidate().matrix,bounds)) continue;
+            text.removeAttribute("visibility");
+            group.removeAttribute("visibility");
+            placed = true;
+            break;
+          }
+          if (placed) break;
+        }
+        if (placed) break;
+      }
+    }
+  }
+
+  function vertical(graph,list,depth) {
+    list = list.filter(row => row.id || row.options.length);
+    const bySlot = new Map(list.map(row => [row.index,row]));
+    const leaves = list.filter(row => ![row.index*2,row.index*2+1].some(index => bySlot.has(index)))
+      .sort((a,b) => a.index/2**a.generation-b.index/2**b.generation);
+    const leaf = new Map(leaves.map((row,i) => [row.index,61+i*122]));
+    const positions = new Map();
+    for (const row of [...list].reverse()) {
+      const children = [row.index*2,row.index*2+1].map(index => positions.get(index)?.x).filter(x => x != null);
+      const x = children.length ? children.reduce((a,b) => a+b,0)/children.length : leaf.get(row.index) ?? 61;
+      positions.set(row.index,{x,y:(depth-row.generation)*55+23});
+    }
+    const width = Math.max(122,leaves.length*122);
+    const lines = list.filter(row => row.parentSlot && bySlot.has(row.parentSlot)).map(row => {
+      const here = positions.get(row.index), below = positions.get(row.parentSlot), join = (here.y+below.y)/2;
+      return `<path class="ped-edge is-${row.status}" d="M${here.x} ${here.y+17} V${join} H${below.x} V${below.y-17}"/>`;
+    }).join("");
+    const nodes = list.map(row => {
+      const {x,y} = positions.get(row.index);
+      const name = titleFor(graph,row);
+      const lines = name.length > 24 ? splitName(name).flatMap(part => part.length > 14 ? splitName(part) : [part]).reduce(
+        (rows, part, index) => index < 3 ? [...rows,part] : [...rows.slice(0,2),rows[2]+" "+part],[])
+        : name.length > 17 ? splitName(name) : [name];
+      const label = lines.map((line,i) => `<tspan x="${x}" dy="${i ? 10.5 : 0}">${escape(line)}</tspan>`).join("");
+      return svgLink(graph,row,`<rect x="${x-57}" y="${y-17}" width="114" height="34" rx="3"/>
+        ${row.generation ? `<text x="${x-50}" y="${y}" class="status-glyph">${glyph[row.status]}</text>` : ""}
+        <text class="vertical-name" x="${x}" y="${y-(lines.length-1)*5.25}">${label}</text>`);
+    }).join("");
+    return `<svg class="ped-svg ped-vertical" width="${width}" height="${depth*55+46}" viewBox="0 0 ${width} ${depth*55+46}" aria-label="Vertikális családfa">${lines}${nodes}</svg>`;
+  }
+
+  function details(graph,person,slot,refs) {
+    const render = (label,url) => url ? `<a href="${escape(url)}">${escape(label)}</a>` : escape(label);
+    const boxes = (title,items) => items.length ? `<section><h3>${title}</h3><ul>${items.map(item => `<li>${item}</li>`).join("")}</ul></section>` : "";
+    let body = slot?.generation ? `<p class="subtext">${glyph[slot.status]} ${statusNames[slot.status]} · ${slot.generation}. generáció</p>` : "";
+    if (!person) {
+      return `<h2 tabindex="-1">${slot.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely"}</h2>${body}
+        ${boxes("Jelöltek",slot.options.map(edge => render(graph.people[edge.parent].name,refs.person(edge.parent)) || ""))}
+        ${slot.options.length ? "" : '<p>Ehhez az őshelyhez nincs megjeleníthető adat.</p>'}`;
+    }
+    const relations = graph.parents.filter(edge => [edge.child,edge.parent].includes(person.id)).map(edge => {
+      const parent = edge.parent === person.id;
+      const other = graph.people[parent ? edge.child : edge.parent];
+      return other ? `${parent ? "Gyermek" : edgeRole[edge.role]} · ${render(other.name,refs.person(other.id))}
+        <small>${render(statusNames[edge.status],edge.url)}</small>` : "";
+    }).filter(Boolean);
+    body += person.life_dates?.length ? `<p>${person.life_dates.map(item => escape(item.label + " · " + historicalDate(item.date))).join(" · ")}</p>` : "";
+    body += person.life ? `<p>${escape(historicalDate(person.life))}</p>` : "";
+    body += person.description ? `<p>${escape(person.description)}</p>` : "";
+    body += person.names?.length ? `<p class="subtext">${person.names.map(escape).join(" · ")}</p>` : "";
+    body += boxes("Rokonság",relations);
+    body += boxes("Életút",(person.events || []).map(event => [
+      render(event.label,event.url), escape(historicalDate(event.date)), escape(event.place), escape(event.detail),
+      event.status === "reported" ? '<small>Közölt adat</small>' : "",
+    ].filter(Boolean).join(" · ")));
+    body += boxes("Helyek",(person.places || []).map(escape));
+    body += boxes("Források és dokumentumok",(person.sources || []).map(source =>
+      `${render(source.doc ? "Olvasás · "+source.label : source.label,source.url || (source.doc && refs.document?.(source.doc,person.id)) || (source.id && refs.source?.(source.id)))}${source.locator ? ' · '+escape(source.locator) : ""}`));
+    body += boxes("Nyitott kérdések",(person.questions || []).map(item =>
+      render(item.label,item.url || refs.question?.(item.id))));
+    body += boxes("Eredmények",(person.findings || []).map(item =>
+      `${render(item.statement,item.url)}${{provisional:" <small>Előzetes megállapítás</small>",disputed:" <small>Vitatott</small>",refuted:" <small>Cáfolt</small>"}[item.status] || ""}`));
+    return `<h2 tabindex="-1">${escape(person.name)}</h2>${body}
+      <div class="links">${person.url || (slot && refs.profile) ? render("Adatlap és hivatkozások",person.url || refs.profile(person.id)) : ""}
+        ${refs.contribute?.(person.id) ? render("Írj erről a személyről",refs.contribute(person.id)) : ""}</div>`;
+  }
+
+  function progress(m, other = {}) {
+    const rows = [
+      ["Ismert őshelyek",m.known,m.slots,"A kiválasztott fa kijelölt őshelyei."],
+      ["Egyedi felmenők",m.unique,null,"Ugyanaz a személy egyszer számít."],
+      ["Generációs mélység",m.reached,m.depth,`Teljesen kitöltött az első ${m.full} generáció.`],
+      ["Igazolt kapcsolatok",m.verified,m.links,"Eredeti irat vagy ellenőrzött oldalkép alapján."],
+      ["Ellenőrzésre váró kapcsolatok",m.reported,m.links,"Közölt vagy importált kapcsolatok."],
+      ["Nyitott kérdések",other.questions,other.questions_total,"A megjeleníthető kérdésjegyzékben."],
+      ["Dokumentált életúti események",m.events,null,"Ellenőrzött események az egyedi felmenők körében."],
+      ["Ellenőrzött források",other.verified_sources,other.sources_total,"Egyedi forrástételek a megjeleníthető forrásjegyzékben."],
+    ];
+    return `<dl class="progress-grid">${rows.map(([name,value,total,note]) => `<div><dt>${escape(name)}</dt>
+       <dd>${value == null ? "—" : ordinal.format(value)}${total == null ? "" : `<small> / ${ordinal.format(total)}</small>`}</dd>
+       ${total > 0 ? `<meter value="${value}" min="0" max="${total}" aria-label="${escape(name)}"></meter>` : ""}
+       <dd class="subtext">${escape(note)}</dd></div>`).join("")}</dl>`;
+  }
+
+  function mount(node,graph,refs,initial = {}, other = {}) {
+    if (!node || !graph?.roots.length) return;
+    const visibleRoot = !graph.root_label && initial.person && graph.roots.find(id =>
+      slots(graph,id,maxDepth).some(row => row.id === initial.person));
+    const original = visibleRoot || graph.roots[0];
+    let root = initial.subtree && graph.people[initial.subtree] ? initial.subtree : original;
+    let depth = 0;
+    let branch = graph.branches[initial.branch] ? initial.branch : "";
+    let view = initial.view === "vertical" ? "vertical" : "fan";
+    let active = 1, zoom = 1, drag, pointerMoved;
+    const navPeople = (id,ref) => {
+      const match = current.find(row => row.id === id && row.index !== active) || current.find(row => row.id === id);
+      return match ? `#oshely-${match.index}` : refs.person(id,ref);
+    };
+    node.innerHTML = `<div class="ped-toolbar">
+      <div role="group" class="ped-switch" aria-label="Családfanézet"><button type="button" class="quiet-button" data-tree-view="fan">Legyező</button><button type="button" class="quiet-button" data-tree-view="vertical">Vertikális fa</button></div>
+      ${Object.keys(graph.branches).length ? `<label>Családi ág <select data-branch><option value="">Minden ág</option>${
+        Object.entries(graph.branches).map(([id,name]) => `<option value="${escape(id)}">${escape(name)}</option>`).join("")}</select></label>` : ""}
+    </div><div class="ped-layout"><div>
+      <div class="ped-tools"><div class="zoom-actions" aria-label="Családfa nagyítása" role="group">
+        <button class="quiet-button" type="button" data-scale="-1" aria-label="Kicsinyítés">−</button><output aria-live="polite">100%</output><button class="quiet-button" type="button" data-scale="1" aria-label="Nagyítás">+</button>
+        <button class="quiet-button" type="button" data-scale="reset">Alaphelyzet</button></div>
+        <button class="quiet-button" type="button" data-inspect hidden>Adatlap</button>
+        <button class="quiet-button" type="button" data-return hidden>Vissza a teljes fához</button>
+      </div>
+      <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
+      <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
+        `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
+      ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
+        `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
+      <details class="ped-text"><summary>Felmenők generációnként</summary><div></div></details>
+      </div><aside class="ped-person" aria-label="Személyi adatlap"></aside></div>
+      <section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>`;
+    const q = selector => node.querySelector(selector);
+    const scroller = q(".ped-scroll"), canvas = q(".ped-geometry"), person = q(".ped-person");
+    const branchSelect = q("[data-branch]");
+    const card = document.createElement("div");
+    card.className = "ped-tooltip";
+    card.id = "ped-tooltip";
+    card.role = "tooltip";
+    card.hidden = true;
+    node.append(card);
+    let current = [], cardTarget, touched;
+
+    function closeCard() {
+      card.hidden = true;
+      cardTarget?.removeAttribute("aria-describedby");
+      cardTarget = null;
+    }
+
+    function showCard(target, point) {
+      const row = current.find(slot => slot.index === Number(target.dataset.slot));
+      if (!row) return;
+      closeCard();
+      const entry = graph.people[row.id];
+      const name = entry?.name || (row.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely");
+      const dates = entry?.life_dates?.map(item => item.label + " " + historicalDate(item.date)) ?? [];
+      if (entry?.life) dates.push(historicalDate(entry.life));
+      const evidenceLabel = row.options.length === 1 && row.options[0].basis === "imported"
+        && row.status === "reported" ? "Importált kapcsolat" : statusNames[row.status];
+      const lines = [...dates,row.generation + ". generáció", graph.branches[row.branch],
+        row.generation ? evidenceLabel : "", !entry ? row.index + ". őshely" : ""].filter(Boolean);
+      card.innerHTML = `<b>${escape(name)}</b><span>${lines.map(escape).join(" · ")}</span>`;
+      card.hidden = false;
+      cardTarget = target;
+      target.setAttribute("aria-describedby",card.id);
+      const rect = target.querySelector("path, rect")?.getBoundingClientRect() ?? target.getBoundingClientRect();
+      const x = point?.clientX ?? rect.left + rect.width/2;
+      const y = point?.clientY ?? rect.top + rect.height/2;
+      const width = card.offsetWidth, height = card.offsetHeight;
+      card.style.left = Math.round(Math.max(8,Math.min(innerWidth-width-8,x+12))) + "px";
+      card.style.top = Math.round(Math.max(8,Math.min(innerHeight-height-8,y+14+height > innerHeight ? y-height-10 : y+14))) + "px";
+    }
+
+    function relativeBody(slot) {
+      const self = graph.people[slot.id];
+      person.innerHTML = details(graph,self,slot,{...refs,person:navPeople}) +
+        (self && slot.generation ? '<p><button class="quiet-button" type="button" data-branch-in>Ennek a személynek az ősei</button></p>' : "");
+    }
+
+    function setActive(index) {
+      const slot = current.find(row => row.index === Number(index));
+      if (!slot) return;
+      active = slot.index;
+      for (const element of canvas.querySelectorAll("[data-slot]")) element.classList.toggle("is-selected",Number(element.dataset.slot) === active);
+      relativeBody(slot);
+      q("[data-inspect]").hidden = active === 1;
+    }
+
+    function scaleBy(next,center = true) {
+      const oldWidth = canvas.offsetWidth;
+      const oldHeight = canvas.offsetHeight;
+      const x = scroller.scrollLeft+scroller.clientWidth/2;
+      const y = scroller.scrollTop+scroller.clientHeight/2;
+      zoom = next;
+      const svg = canvas.querySelector("svg");
+      if (!svg) return;
+      const natural = Number(svg.getAttribute("width"));
+      const size = view === "fan" ? scroller.clientWidth : Math.min(natural, Math.max(scroller.clientWidth, natural*.74));
+      canvas.style.width = (size*zoom) + "px";
+      svg.style.width = "100%";
+      svg.style.height = "auto";
+      if (view === "fan") fitFanLabels(svg,size/svg.viewBox.baseVal.width);
+      if (view === "vertical") {
+        const names = svg.querySelectorAll(".vertical-name");
+        for (const name of names) {
+          const box = name.getBBox();
+          const safeWidth = name.closest(".ped-slot").classList.contains("is-root") ? 106 : 91;
+          name.setAttribute("visibility", box.width > safeWidth ? "hidden" : "visible");
+        }
+      }
+      if (center && oldWidth && oldHeight) {
+        scroller.scrollTo(x * canvas.offsetWidth / oldWidth - scroller.clientWidth/2,
+          y * canvas.offsetHeight / oldHeight - scroller.clientHeight/2);
+      }
+      q("output").value = Math.round(zoom*100) + "%";
+      q('[data-scale="-1"]').disabled = zoom <= .5;
+      q('[data-scale="1"]').disabled = zoom >= 3;
+    }
+
+    function refresh(id = 1) {
+      closeCard();
+      touched = null;
+      const isOriginal = graph.roots.includes(root);
+      if (!isOriginal) branch = "";
+      if (branchSelect) { branchSelect.value = branch; branchSelect.disabled = !isOriginal; }
+      q("[data-return]").hidden = isOriginal;
+      for (const button of node.querySelectorAll("[data-tree-view]")) button.setAttribute("aria-pressed", button.dataset.treeView === view);
+      current = displayedSlots(graph,root,branch);
+      depth = Math.max(0,...current.map(row => row.generation));
+      canvas.innerHTML = view === "fan" ? fan(graph,current,depth) : vertical(graph,current,depth);
+      scroller.dataset.mode = view;
+      q(".ped-text div").innerHTML = [...new Set(current.map(row => row.generation))].map(g => {
+        const subset = current.filter(row => row.generation === g);
+        return `<section><h3>${g}. generáció</h3><ul>${subset.map(row =>
+          `<li><button type="button" class="ped-text-link" data-slot="${row.index}">${row.generation ? row.index+" · " : ""}${escape(g ? label(graph,row) : titleFor(graph,row))}</button></li>`).join("")}</ul></section>`;
+      }).join("");
+      q(".ped-progress > div").innerHTML = progress(metrics(current,graph),other);
+      const legend = q(".ped-branches");
+      if (legend) legend.hidden = !current.some(row => row.branch);
+      setActive(current.some(row => row.index === Number(id)) ? id : 1);
+      scaleBy(1,false);
+      scroller.scrollTo((scroller.scrollWidth-scroller.clientWidth)/2,view === "vertical" ? scroller.scrollHeight : 0);
+    }
+
+    node.addEventListener("click",event => {
+      const button = event.target.closest("button,a");
+      if (!button) return;
+      if (button.dataset.slot) {
+        event.preventDefault();
+        if (!pointerMoved) {
+          setActive(button.dataset.slot);
+          if (button.closest("svg") && event.pointerType === "touch" && touched !== button) {
+            touched = button;
+            showCard(button,event);
+          } else if (button.matches("button") || event.detail === 0 || event.pointerType === "touch") {
+            closeCard();
+            person.querySelector("h2").focus();
+          }
+        }
+      } else if (button.hash?.startsWith("#oshely-")) {
+        event.preventDefault();
+        setActive(button.hash.slice(8));
+        person.querySelector("h2").focus();
+      } else if (button.hasAttribute("data-inspect")) { person.querySelector("h2").focus(); }
+      else if (button.dataset.treeView) { view = button.dataset.treeView; refresh(active); }
+      else if (button.dataset.scale) {
+        scaleBy(button.dataset.scale === "reset" ? 1 : Math.min(3,Math.max(.5,zoom+.25*Number(button.dataset.scale))));
+      } else if (button.hasAttribute("data-branch-in")) {
+        root = current.find(row => row.index === active).id;
+        refresh();
+        scroller.focus();
+      } else if (button.hasAttribute("data-return")) {
+        root = original;
+        refresh();
+        scroller.focus();
+      }
+    });
+    branchSelect?.addEventListener("change",()=>{branch = branchSelect.value; refresh(active);});
+    canvas.addEventListener("pointerover",event => {
+      const target = event.target.closest("[data-slot]");
+      if (target && event.pointerType === "mouse" && !drag && target !== cardTarget) showCard(target,event);
+    });
+    canvas.addEventListener("pointerout",event => {
+      if (event.pointerType === "mouse" && cardTarget && !(event.relatedTarget instanceof Node && cardTarget.contains(event.relatedTarget))) closeCard();
+    });
+    canvas.addEventListener("focusin",event => {
+      if (event.target.matches("[data-slot]")) {
+        canvas.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
+        event.target.setAttribute("tabindex","0");
+        showCard(event.target);
+      }
+    });
+    canvas.addEventListener("focusout",closeCard);
+    scroller.addEventListener("scroll",closeCard,{passive:true});
+    window.addEventListener("scroll",closeCard,{passive:true});
+    scroller.addEventListener("keydown",event => {
+      if (event.key === "Escape") closeCard();
+      const focused = event.target.closest("a[data-slot]");
+      if (focused && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
+        event.preventDefault();
+        const index = Number(focused.dataset.slot);
+        const nodes = [...canvas.querySelectorAll("a[data-slot]")].sort((a,b) => a.dataset.slot-b.dataset.slot);
+        const i = nodes.indexOf(focused);
+        const neighbor = {ArrowLeft:nodes[i-1],ArrowRight:nodes[i+1],
+          ArrowUp:canvas.querySelector(`[data-slot="${index*2}"],[data-slot="${index*2+1}"]`),
+          ArrowDown:canvas.querySelector(`[data-slot="${Math.floor(index/2)}"]`)}[event.key];
+        neighbor?.focus();
+        return;
+      }
+      const delta = {ArrowLeft:[-48,0],ArrowRight:[48,0],ArrowUp:[0,-48],ArrowDown:[0,48]}[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      scroller.scrollBy(...delta);
+    });
+    scroller.addEventListener("pointerdown", event => {
+      pointerMoved = false;
+      if (event.button !== 0 || event.pointerType !== "mouse") return;
+      closeCard();
+      drag = {x:event.clientX,y:event.clientY,left:scroller.scrollLeft,top:scroller.scrollTop};
+    });
+    scroller.addEventListener("pointermove", event => {
+      if (!drag || (!pointerMoved && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)) return;
+      if (!pointerMoved) scroller.setPointerCapture(event.pointerId);
+      pointerMoved = true;
+      scroller.scrollTo(drag.left+drag.x-event.clientX,drag.top+drag.y-event.clientY);
+    });
+    for (const name of ["pointerup","pointercancel","lostpointercapture","pointerleave"])
+      scroller.addEventListener(name,()=>{drag = null; setTimeout(()=>{pointerMoved=false;},0);});
+    refresh((initial.person && slots(graph,root,maxDepth,branch).find(row => row.id === initial.person)?.index) || 1);
+    const updateSize = new ResizeObserver(() => { if (node.isConnected) scaleBy(zoom); });
+    updateSize.observe(scroller);
+    const remove = new MutationObserver(() => {
+      if (!node.isConnected) { window.removeEventListener("scroll",closeCard); updateSize.disconnect(); remove.disconnect(); }
+    });
+    remove.observe(node.parentElement,{childList:true});
+  }
+
+  function coverage(graph,root) {
+    if (!root || !graph.branch_slots) return "";
+    const all = slots(graph, root, maxDepth);
+    const reached = Math.max(0,...all.filter(row => row.id || row.options.length).map(row => row.generation));
+    if (reached < 2) return "";
+    return `<ul class="coverage-strips">${Object.entries(graph.branches).map(([id,name]) => {
+      const generations = Array.from({length:reached-1},(_,i) => {
+        const subset = all.filter(row => row.branch === id && row.generation === i+2);
+        const known = subset.filter(row => row.id).length;
+        const caption = `${i+2}. generáció, ${known} ismert őshely ${subset.length} helyből`;
+        return `<li title="${caption}" aria-label="${caption}"><span>${i+2}.</span> <span>${known}/${subset.length}</span></li>`;
+      });
+      return `<li><span>${escape(name)}</span><ol>${generations.join("")}</ol></li>`;
+    }).join("")}</ul>`;
+  }
+
+  return {slots,displayedSlots,metrics,mount,progress,releaseTree,details,coverage,openQuestion};
+})();

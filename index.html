@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NfJPyiBrlgHU3S/jdpa3NRFzAViiLQI3SBDXd2Mfdpg=' 'sha256-cKQbOi0O/6dFmKZKv8Vw1EcrkPQBZVvS8MEuGXFf+Qg=' 'sha256-ssdgrFufRmOjKgBi7Mm5WtP7iXyxCjaiHQ5/LzHHt5A=' 'sha256-zENVUAmXVl7DItOUBzgj+MpBvVrbLIhHGjChRcWBV7o=' 'sha256-cF08DLbTSoKihB02rEhfJINafDhM1VzOigzjS+B3vwE=' 'sha256-NfuX9L7lRWHCwkPQTSyR0D6zC6nJO49dMnfSGxHQc30='; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>Családi archívum · Családi kutatás</title>
+<style>:root {
+  color-scheme: light;
+  --accent: #FA1414;
+  --branch-1: #B4BEC7;
+  --branch-2: #C5AAA4;
+  --branch-3: #B7BFAB;
+  --branch-4: #CDC0A7;
+  --error: #942D29;
+  --paper: #FAFAF9;
+  --surface: #fff;
+  --ink: #262626;
+  --muted: #737373;
+  --line: #E3E3E0;
+  --control: #828282;
+  --soft: #f0f0f0;
+  --selected: #ececec;
+  --button: #242424;
+  --button-text: #fff;
+  font: 14px/1.55 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent: #D8CF9C;
+  --branch-1: #3F4C56;
+  --branch-2: #574442;
+  --branch-3: #444D3E;
+  --branch-4: #554D3E;
+  --error: #FF9C93;
+  --paper: #1C1C1C;
+  --surface: #1e1e1e;
+  --ink: #DDDDDA;
+  --muted: #A3A39F;
+  --line: #373735;
+  --control: #858585;
+  --soft: #232323;
+  --selected: #303030;
+  --button: #e7e7e7;
+  --button-text: #191919;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; color: var(--ink); background: var(--paper) }
+p, h1, h2, h3, ol, ul, dl, dd { margin: 0 }
+ol, ul { list-style: none; padding: 0 }
+h1, h2, h3 { line-height: 1.24; letter-spacing: -.01em; font-weight: 500 }
+h1 { font-size: 24px }
+h2 { font-size: 17px }
+h3 { font-size: 15px }
+a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--control); text-decoration-thickness: 1px }
+a:hover { text-decoration-color: currentColor }
+a, input, select, button, textarea { font: inherit }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+main:focus, [tabindex="-1"]:focus:not(:focus-visible) { outline: none }
+.shell { width: min(100% - 64px, 1180px); margin-inline: auto }
+.mast { background: var(--surface); border-bottom: 1px solid var(--line) }
+.mast-inner { display: flex; justify-content: space-between; align-items: center; min-height: 51px; gap: 12px; border-bottom: 1px solid var(--line) }
+.brand { text-decoration: none; display: inline-flex; align-items: center; gap: 9px; font-weight: 500; letter-spacing: -.03em }
+.brand svg { color: var(--accent); flex: none }
+.mast-tools { display: flex; align-items: center; gap: 18px }
+.preview, .theme-label, .subtext, .secondary, .timeline-caption, .reader-meta, .round-meta { color: var(--muted); font-size: .875rem }
+#nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 25px }
+#nav a, .branch-nav a { padding: 10px 0; min-height: 40px; border-bottom: 2px solid transparent; text-decoration: none; color: var(--muted); font-size: .92rem }
+#nav a:hover, .branch-nav a:hover { color: var(--ink); text-decoration: underline }
+#nav a[aria-current], .branch-nav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 500 }
+main { padding-block: 23px 58px; min-height: 76vh }
+.page-heading { margin-bottom: 15px }
+.page-heading p { margin-top: 5px; max-width: 65ch; color: var(--muted) }
+.branch-nav { display: flex; flex-wrap: wrap; gap: 0 27px; border-block: 1px solid var(--line); margin-bottom: 14px }
+.branch-nav a { min-height: 39px; padding-block: 7px }
+.work-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(275px, 1fr); gap: 34px; align-items: start }
+.work-grid > div, .work-grid > aside { min-width: 0 }
+.panel { border-top: 1px solid var(--line); padding: 12px 0 16px }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 14px; margin-bottom: 7px }
+.panel-head a { font-size: .84rem }
+.timeline-caption { margin-bottom: 2px }
+.timeline { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); overflow: auto; margin: 12px 0 11px }
+.timeline > li { border-top: 1px solid var(--control); padding: 12px 12px 3px 0; position: relative; min-width: 0 }
+.timeline > li:before { content: ""; width: 7px; height: 7px; position: absolute; top: 1px; left: 2px; border-radius: 50%; background: var(--ink) }
+.timeline time, .metric, .round-meta, .reader-meta, .list-meta, .pagination { font-variant-numeric: tabular-nums }
+.timeline time { display: block; color: var(--muted); font-size: .83rem }
+.timeline a { display: inline-block; color: var(--ink); font-weight: 540; font-size: .94rem; overflow-wrap: normal; min-height: 28px }
+.scan-list > li { border-top: 1px solid var(--line); padding: 7px 0; display: grid; gap: 4px 12px; align-items: baseline; font-size: .94rem }
+.scan-list a { font-weight: 500 }
+.scan-list .secondary { display: block }
+.place-list > li { grid-template-columns: 3em minmax(0, 1fr) minmax(120px, .9fr) }
+.metric { color: var(--muted); font-size: .86rem }
+.branch-status > li { grid-template-columns: minmax(4.5rem, .5fr) minmax(10rem, 1.7fr) minmax(5rem, .65fr) }
+.branch-status small { display: block; color: var(--muted); font-size: .82rem }
+.branch-count { justify-self: end }
+.recent li:has(.metric) { grid-template-columns: 2rem minmax(0, 1fr) }
+.state-text { display: flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 500 }
+.state-text:before { content: ""; width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink) }
+.stats { margin-top: 9px }
+.stats > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: .94rem }
+.stats dd { font-size: 1.2rem; font-weight: 500; font-variant-numeric: tabular-nums }
+.empty { padding: 10px 0; color: var(--muted) }
+.journal-grid { display: grid; grid-template-columns: minmax(285px, .78fr) minmax(0, 1.75fr); gap: 26px; align-items: start }
+.round-index { border-top: 1px solid var(--line); min-width: 0 }
+.filters { display: grid; grid-template-columns: minmax(80px, 1fr) minmax(95px, 1fr) auto; gap: 6px 9px; align-items: end; padding: 10px 0 }
+.filter-text { grid-column: 1 / -1 }
+label { display: grid; gap: 4px; font-weight: 580; font-size: .875rem; min-width: 0 }
+input, select, textarea { min-width: 0; min-height: 36px; border: 1px solid var(--control); border-radius: 3px; padding: 5px 8px; background: var(--surface); color: var(--ink); width: 100% }
+input::placeholder, textarea::placeholder { color: var(--muted) }
+button { border: 1px solid transparent; border-radius: 3px; background: var(--button); color: var(--button-text); min-height: 36px; padding: 4px 11px; cursor: pointer; font-weight: 630; font-size: .88rem }
+.list-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; padding: 4px 0 6px; font-size: .82rem; color: var(--muted) }
+.round-list { border-top: 1px solid var(--line); max-height: min(63vh, 740px); overflow-y: auto; scrollbar-gutter: stable }
+.round-list li { border-bottom: 1px solid var(--line) }
+.round-link { display: block; padding: 7px 10px 8px 12px; border-left: 2px solid transparent; text-decoration: none }
+.round-link:hover { background: var(--soft) }
+.round-link:focus-visible { outline-offset: -2px }
+.round-link[aria-current] { background: var(--selected); border-left-color: var(--accent) }
+.round-meta { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: .78rem }
+.round-meta b { font-weight: 500 }
+.round-link strong { display: block; line-height: 1.28; font-size: .96rem }
+.round-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); line-height: 1.37; font-size: .875rem; margin-top: 2px }
+.pagination { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 8px; padding: 8px 0 0; font-size: .875rem }
+.pagination > :last-child { text-align: right }
+.reader { border-top: 1px solid var(--line); padding: 10px 0 0; min-width: 0; scroll-margin-top: 14px }
+.reader h2 { font-size: 1.48rem; margin: 2px 0 5px }
+.reader-summary { max-width: 66ch; margin-bottom: 10px }
+.return-link { display: none }
+.entry { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: 9px 13px; border-top: 1px solid var(--line); padding: 8px 0 9px }
+.entry-kind { color: var(--muted); font-weight: 500; font-size: .83rem }
+.entry-kind[data-kind="planned"] { border-bottom: 1px dashed var(--control) }
+.entry-kind[data-kind="correction"] { border-bottom: 1px solid var(--accent) }
+.entry-body { max-width: 66ch }
+.entry-body p { margin-top: 2px }
+.entry-source { font-size: .84rem }
+.related { border-top: 1px solid var(--line); padding: 10px 0; margin-top: 7px }
+.related dl { margin-top: 4px }
+.related dl > div { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: 13px; padding: 5px 0; font-size: .875rem }
+.related dt { color: var(--muted) }
+.links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: .91rem }
+.record { padding: 10px 0 13px; max-width: 860px; scroll-margin-top: 14px }
+.record h2 { margin-bottom: 5px; font-size: 15px; font-weight: 500 }
+.record.historical-question h2 { font-weight: 400 }
+.record p:not(.links) { max-width: 68ch; margin-bottom: 5px }
+.record .links { margin-top: 7px }
+.record:target { box-shadow: inset 2px 0 var(--accent); padding-inline-start: 10px }
+.record + .record, .family-record + .family-record { border-top: 1px solid var(--line) }
+.record-foot { margin: 8px 0 12px }
+.interpretation, .question-prompt, .demo-note { border-left: 2px solid var(--control); padding-left: 10px }
+.question-prompt, .demo-note { margin: 9px 0 }
+.question-prompt h3 { font-size: .9rem; margin-bottom: 2px }
+.source-state { font-size: .875rem; font-weight: 630; display: flex; flex-wrap: wrap; gap: 0 12px }
+.source-state .secondary { font-weight: 400 }
+.contribution { max-width: 650px; display: grid; grid-gap: 10px; margin-top: 14px }
+.form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.contribution button { justify-self: start }
+.form-result:empty { display: none }
+.footer { border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px 14px; padding-block: 11px 19px; color: var(--muted); font-size: .82rem }
+.skip { position: absolute; top: 0; left: 10px; transform: translateY(-120%); background: var(--surface); padding: 8px; z-index: 2 }
+.skip:focus { transform: none }
+@media(max-width: 950px) {
+  .shell { width: calc(100% - 42px) }
+  #nav { gap: 0 18px }
+  .work-grid { gap: 18px; grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr) }
+  .journal-grid { gap: 18px; grid-template-columns: minmax(250px, .85fr) minmax(0, 1.65fr) }
+  .entry { grid-template-columns: 1fr; row-gap: 1px }
+}
+@media(max-width: 760px) {
+  .shell { width: calc(100% - 32px) }
+  .mast-inner { min-height: 46px }
+  .mast-tools { gap: 0 }
+  .preview { display: none }
+  #nav { display: flex; flex-wrap: wrap; gap: 0 14px }
+  #nav a { display: flex; align-items: center; justify-content: center; text-align: center; font-size: .8rem; padding: 4px 1px; line-height: 1.15; min-height: 35px; white-space: nowrap }
+  main { padding-top: 13px; padding-bottom: 38px }
+  .page-heading { margin-bottom: 10px }
+  .branch-nav { gap: 0 12px; margin-bottom: 10px }
+  .branch-nav a { font-size: .85rem }
+  .work-grid, .journal-grid { grid-template-columns: minmax(0, 1fr); gap: 0 }
+  .panel { padding-block: 9px 12px }
+  .place-list > li { grid-template-columns: 2.7em minmax(0, 1fr) minmax(94px, .9fr); gap: 6px }
+  .place-list > li > span:last-child { font-size: .8rem }
+  .branch-status > li { grid-template-columns: minmax(4.5rem, .55fr) minmax(0, 1.5fr) }
+  .branch-count { grid-column: 2; justify-self: start; font-size: .87rem }
+  .round-list { max-height: none; overflow: visible; scrollbar-gutter: auto }
+  .round-link { min-height: 51px }
+  .journal-grid .reader, .mobile-detail .round-index { display: none }
+  .journal-grid .reader-explicit { display: block }
+  .return-link { display: inline-block; padding-block: 7px; margin-bottom: 4px; font-weight: 660; font-size: .91rem }
+  .entry, .related dl > div { grid-template-columns: 1fr; row-gap: 2px }
+}
+@media(max-width: 360px) {
+  .shell { width: calc(100% - 24px) }
+  .brand { font-size: .9rem }
+  .filters { gap: 5px }
+  .form-columns { grid-template-columns: 1fr }
+}
+
+.login { max-width: 390px; margin: clamp(45px, 12vh, 110px) auto 0 }
+.quiet-button { min-height: 34px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 510 }
+.quiet-button:hover { background: var(--soft) }
+button:disabled { opacity: .55; cursor: default }
+.catalog, #receipt-list { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 12px; scroll-margin-top: 12px }
+.document-search { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-block: 10px 14px }
+.document-search .form-actions { grid-column: span 2; align-self: end }
+.form-actions { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center }
+.catalog-list li { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding-block: 7px }
+.catalog-list li img { object-fit: contain; background: var(--soft) }
+.thumb-placeholder { border-left: 1px solid var(--line); height: 34px; margin-inline: 18px }
+.document-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(255px, 1fr); gap: 24px; align-items: start }
+.document-layout.text-only { display: block; max-width: 70ch }
+.document-viewport, .document-notes { min-width: 0; border-top: 1px solid var(--line); padding-top: 9px }
+.document-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding-bottom: 7px }
+.document-mode { flex: 1 1 12rem; max-width: 26rem }
+.document-mode select { text-overflow: ellipsis }
+.document-controls .check { display: flex; gap: 5px; align-items: center; min-height: 34px }
+.document-controls .check input { width: auto; min-height: 0 }
+.zoom-actions { display: inline-flex; align-items: center; gap: 4px }
+.document-zoom { min-width: 4ch; text-align: center; font-size: .875rem; font-variant-numeric: tabular-nums }
+.document-scroll { max-height: min(68vh, 850px); overflow: auto; background: var(--soft); scrollbar-gutter: stable }
+.document-scroll.is-zoomed { cursor: grab }
+.document-scroll.is-zoomed:active { cursor: grabbing }
+.document-canvas { position: relative; width: 100%; line-height: 0; user-select: none }
+.document-canvas img { width: 100%; height: auto; display: block }
+.doc-marks { position: absolute; inset: 0; pointer-events: none }
+.doc-marks span { position: absolute; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent) }
+.document-notes > p { margin-top: 4px }
+.document-text { border-top: 1px solid var(--line); padding-block: 8px 4px; margin-top: 10px; overflow-wrap: break-word }
+.document-text p { margin-top: 4px; white-space: pre-line }
+.document-viewport:fullscreen, .document-expanded { background: var(--paper); padding: 12px; overflow: auto }
+.document-expanded { position: fixed; z-index: 3; inset: 0 }
+.document-viewport:fullscreen .document-scroll, .document-expanded .document-scroll { max-height: 85vh }
+#receipt-list .record:first-of-type { margin-top: 8px }
+.receipt-text { white-space: pre-line }
+.receipt-files li { padding-block: 5px }
+.receipt-files .form-actions { margin-top: 4px }
+.review-form { display: grid; gap: 8px; max-width: 560px; margin-block: 6px 12px }
+.review-form button { justify-self: start }
+@media (max-width: 760px) {
+  .mast-tools { gap: 7px }
+  .document-search { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .document-layout { grid-template-columns: minmax(0, 1fr); gap: 18px }
+  .document-scroll { max-height: 63vh }
+}
+
+.editor-grid { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(0, 2fr); gap: 24px }
+.editor-grid h2 { margin-bottom: 6px }
+#editor-list .editor-row { grid-template-columns: 26px minmax(0, 1fr) }
+.editor-check { display: flex; align-items: start; gap: 8px }
+.editor-check input { width: auto; min-height: 0; margin-top: 3px }
+.editor-preview { margin-top: 14px }
+.editor-preview summary { cursor: pointer; margin-bottom: 6px }
+.publication-links { margin-block: 8px }
+.release-image { display: block; max-width: 100%; max-height: 78vh; height: auto; margin-block: 8px }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+#editor-message { margin-bottom: 7px }
+@media (max-width: 760px) { .editor-grid { grid-template-columns: 1fr } }
+
+/* IV/F · the tree is a scrollable figure with an adjacent reading pane. */
+html { hyphens: auto }
+label, button, .state-text, .stats dd, .round-meta b, .entry-kind, .return-link { font-weight: 500 }
+#nav a[aria-current], .branch-nav a[aria-current] { font-weight: 550 }
+#nav a:hover, .branch-nav a:hover, .links a, .scan-list a, .ped-person a { text-decoration: none }
+.links a:hover, .scan-list a:hover, .ped-person a:hover { text-decoration: underline }
+.icon-control { width: 44px; height: 44px; display: inline-grid; place-items: center; background: transparent; color: var(--ink); padding: 0; border: 0; border-radius: 3px; cursor: pointer }
+.theme-label .theme-icon { display: grid; place-items: center; inset: 0; pointer-events: none }
+.theme-label svg > * { display: none }
+.theme-label svg .theme-system, .theme-label[data-choice="light"] .theme-light, .theme-label[data-choice="dark"] .theme-dark { display: block }
+.theme-label:not([data-choice="system"]) svg .theme-system { display: none }
+.icon-control:hover { background: var(--soft) }
+.ped-toolbar { padding: 5px 0; display: flex; flex-wrap: wrap; gap: 8px 15px; align-items: end; margin-bottom: 14px }
+.ped-toolbar label { font-size: .82rem; color: var(--muted) }
+.ped-toolbar select { width: auto; max-width: 100% }
+.ped-switch { display: inline-flex; flex-wrap: wrap; gap: 3px }
+.ped-switch [aria-pressed="true"] { background: var(--selected); border-bottom: 2px solid var(--accent) }
+.ped-layout { display: grid; grid-template-columns: minmax(0, 2.7fr) minmax(220px, 1fr); align-items: start; gap: 20px }
+.ped-layout > div { min-width: 0 }
+.ped-tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 7px }
+.ped-tools output { min-width: 3rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums }
+.ped-scroll { min-width: 0; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--line);
+  background: var(--surface); max-height: min(58vh, 550px); min-height: 70px; cursor: grab }
+.ped-scroll:active { cursor: grabbing }
+.ped-scroll:focus-visible { outline-offset: 2px }
+.ped-geometry { min-height: 100%; display: flex; align-items: center; margin-inline: auto }
+.ped-geometry svg { display: block; overflow: visible; user-select: none; -webkit-user-select: none }
+.ped-scroll[data-mode="vertical"] .ped-geometry { align-items: end }
+.ped-slot { --fill: var(--soft); --stroke: var(--control); cursor: pointer; text-decoration: none }
+:is(.ped-slot,.ped-branches li)[data-branch-tone="0"] { --fill: var(--branch-1) }
+:is(.ped-slot,.ped-branches li)[data-branch-tone="1"] { --fill: var(--branch-2) }
+:is(.ped-slot,.ped-branches li)[data-branch-tone="2"] { --fill: var(--branch-3) }
+:is(.ped-slot,.ped-branches li)[data-branch-tone="3"] { --fill: var(--branch-4) }
+.ped-slot.is-root { --fill: var(--selected); --stroke: var(--ink) }
+.ped-slot.is-verified { --stroke: var(--ink) }
+.ped-slot.is-hypothesis { stroke-dasharray: 4 3 }
+.ped-slot.is-disputed { stroke-dasharray: 1 2; --stroke: var(--ink) }
+.ped-slot.is-unknown[data-branch-tone] { --fill: url(#ped-hatch); --stroke: var(--control); stroke-dasharray: 1 3 }
+.ped-vertical .ped-slot.is-unknown[data-branch-tone] { --fill: var(--surface) }
+#ped-hatch path { stroke: var(--line); stroke-width: 1 }
+.ped-slot > path, .ped-slot > rect { fill: var(--fill); stroke: var(--stroke); stroke-width: 1.1; vector-effect: non-scaling-stroke }
+.ped-slot:hover > :is(path,rect), .ped-slot.is-selected > :is(path,rect) { stroke: var(--accent); stroke-width: 1.7; stroke-dasharray: none }
+.ped-slot text { fill: var(--ink); dominant-baseline: middle; text-anchor: middle; font-weight: 400; pointer-events: none }
+.ped-vertical .ped-slot text { font-size: 12px }
+.ped-vertical .ped-slot .status-glyph { font-size: 10px }
+.ped-edge { stroke: var(--control); stroke-width: 1.1; fill: none; vector-effect: non-scaling-stroke }
+.ped-edge.is-verified { stroke: var(--ink) }
+.ped-edge.is-hypothesis { stroke-dasharray: 4 4 }
+.ped-edge.is-unknown,.ped-edge.is-disputed { stroke-dasharray: 1 4 }
+.ped-key { display: flex; flex-wrap: wrap; gap: 4px 13px; padding: 8px 0; color: var(--muted); font-size: .8rem }
+.ped-key li span { display: inline-block; min-width: .85rem; color: var(--ink) }
+.ped-text { border-block: 1px solid var(--line); margin-block: 2px 12px; font-size: .9rem }
+.ped-text summary, .research-disclosures summary { cursor: pointer; padding: 8px 0 }
+.ped-text section { margin-block: 6px 12px }
+.ped-text-link { color: var(--ink); background: transparent; text-align: start; padding: 5px 0; font-weight: 400 }
+.ped-text-link:hover { text-decoration: underline }
+.ped-person { min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.ped-person.standalone { max-width: 66ch }
+.ped-person h2 { margin-bottom: 5px }
+.ped-person > :is(p,div), .ped-person section { margin-block: 5px 11px }
+.ped-person li { border-bottom: 1px solid var(--line); padding: 5px 0; font-size: .91rem }
+.ped-person small, .research-disclosures small { display: block; color: var(--muted); font-size: .82rem }
+.ped-progress { margin-top: 15px }
+.progress-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0 17px; margin-top: 8px }
+.progress-grid > div { padding-block: 9px; min-width: 0; border-block-start: 1px solid var(--line); display: grid; grid-template-rows: minmax(2.6rem,auto) auto auto 1fr }
+.progress-grid dt { color: var(--muted); font-size: .875rem }
+.progress-grid dd { font-size: 1.2rem; font-variant-numeric: tabular-nums }
+.progress-grid dd small { font-size: .83rem; color: var(--muted) }
+.progress-grid dd.subtext { font-size: .78rem; margin-top: 3px; grid-row: 4 }
+meter { width: 100%; height: .5rem; accent-color: var(--ink) }
+meter::-webkit-meter-bar { background: var(--soft); border: none; border-radius: 0 }
+meter::-webkit-meter-optimum-value { background: var(--control) }
+meter::-moz-meter-bar { background: var(--control) }
+.research-disclosures { margin-top: 8px }
+.research-disclosures details { border-top: 1px solid var(--line); font-size: .9rem }
+.research-disclosures details li { border-top-style: dotted }
+.portfolio-mini { padding-bottom: 6px }
+.portfolio-mini div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-block: 3px }
+.portfolio-mini dd { font-size: .82rem; color: var(--muted) }
+.portfolio-mini meter { display: block }
+.contribution label small { color: var(--muted); font-size: .8rem }
+.family-mast nav { align-self: stretch; align-items: center; padding-block: 3px }
+.family-mast nav a[aria-current] { border-bottom: 2px solid var(--accent); text-decoration: none }
+
+@media (max-width: 760px) {
+  .ped-layout { grid-template-columns: minmax(0,1fr); gap: 10px }
+
+  .progress-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 12px }
+  .ped-toolbar :is(button,select), .ped-tools button, .ped-text :is(summary,button) { min-height: 44px }
+  #nav a { min-height: 40px; white-space: normal; overflow-wrap: normal; text-align: start }
+  .family-mast .mast-inner { flex-wrap: wrap }
+  .family-mast nav { order: 3; width: 100% }
+  .family-mast .mast-tools { margin-left: auto }
+}
+
+.ped-branches { display:flex; flex-wrap:wrap; gap:4px 14px; padding:0 0 9px; font-size:.8rem; color:var(--muted) }
+.ped-branches li { display:inline-flex; align-items:center; gap:5px }
+.ped-branches span { display:block; width:.8em; height:.8em; border:1px solid var(--control); background:var(--fill,var(--soft)) }
+
+@media (max-width:760px) {
+  .mast-tools { gap: 3px }
+}
+
+.mast a, #nav a, .branch-nav a { font-size: 13px }
+#nav a[aria-current], .branch-nav a[aria-current] { font-weight: 500 }
+.subtext, .source-state, .reader-meta { font-size: 12px }
+.form-result[data-status="error"], .is-error { color: var(--error) }
+.ped-slot:focus { outline: none }
+.ped-slot:focus-visible > :is(path,rect) { stroke: var(--accent); stroke-width: 2.2 }
+.ped-tooltip {
+  position: fixed; z-index: 4; pointer-events: none; display: grid; gap: 3px;
+  max-width: min(260px, calc(100vw - 16px)); padding: 7px 9px;
+  border: 1px solid var(--line); border-radius: 3px; background: var(--surface);
+  color: var(--ink); font-size: 12px; line-height: 1.35;
+}
+.ped-tooltip b { font-weight: 500 }
+.ped-tooltip span { color: var(--muted) }
+.record-with-images { max-width: 860px }
+.record-with-images:has(.record-images:not([hidden])) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 12px 18px }
+.record-images { display: grid; grid-template-columns: repeat(2, minmax(0,auto)); gap: 6px; padding-block: 5px; max-width: 230px }
+.record-images:has(> :only-child) { grid-template-columns: 1fr }
+.record-images a { display: block; width: fit-content }
+.record-images img { display: block; max-width: 105px; max-height: 145px; width: auto; height: auto; object-fit: contain }
+.family-record .publication-card { min-width: 0 }
+.coverage-strips { display: grid; gap: 4px; margin-top: 10px; color: var(--muted); font-size: 12px }
+.coverage-strips > li { display: grid; grid-template-columns: 66px minmax(0,1fr); gap: 5px; align-items: baseline }
+.coverage-strips ol { display: flex; flex-wrap: wrap; gap: 4px }
+.coverage-strips ol li { background: var(--soft); padding: 2px 5px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.coverage-strips ol li span + span { color: var(--ink) }
+@media (max-width: 560px) {
+  .record-with-images:has(.record-images:not([hidden])) { grid-template-columns: minmax(0,1fr); gap: 4px }
+  .record-images { grid-template-columns: repeat(4,minmax(0,auto)); max-width: 100%; justify-content: start }
+  .record-images img { max-width: min(19vw, 88px); max-height: 105px }
+  .ped-scroll { max-height: 55vh }
+}
+</style>
+</head>
+<body>
+<header class="mast family-mast"><div class="shell mast-inner"><a class="brand" href="#">Családi archívum</a>
+  <nav class="links" aria-label="Családi nézetek"><a href="#">Áttekintés</a><a href="#csaladfa">Családfa</a><a href="#eredmenyek">Eredmények</a><a href="#forrasok">Források</a><a href="#naplo">Napló</a><a href="#kerdesek">Nyitott kérdések</a><a href="#helyek">Helyek</a><a href="#dokumentumok">Dokumentumtár</a><a href="#archivum">Családi archívum</a></nav>
+  <div class="mast-tools"><button type="button" class="icon-control theme-label" id="theme" data-choice="system" aria-label="Megjelenés">
+        <span class="theme-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19">
+          <g class="theme-system" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></g>
+          <g class="theme-light" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
+          <path class="theme-dark" d="M19.5 15A8 8 0 0 1 9 4.5 8.4 8.4 0 1 0 19.5 15Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        </svg></span>
+      </button>
+  </div>
+</div></header>
+<div class="shell"><p class="subtext">Technikai bemutató. Az itt megjelenő adatok szintetikus tesztadatok.</p><form role="search"><label for="site-search">Keresés</label> <input id="site-search" type="search"> <button class="quiet-button">Keresés</button></form></div>
+<main class="shell" id="family-content"><p>Betöltés…</p></main>
+<footer class="shell record-foot"><span id="edition-stamp"></span></footer><script>"use strict";
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+const recordKinds = {
+  branch:"Családi ágak", person:"Személyek", relationship:"Rokonság", journal:"Kutatási napló",
+  finding:"Eredmények", question:"Nyitott kérdések", source:"Források", image:"Dokumentumképek",
+  place:"Helyek", contribution:"Családi közlések", observation:"Megfigyelések", hypothesis:"Feltevések",
+  correction:"Helyesbítések", life_event:"Életúti események",
+};
+const factLabels = {
+  supported:"Bizonyítékokkal alátámasztva", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
+  unresolved:"Nyitott kérdés", refuted:"Cáfolt feltevés", reported:"Közölt emlék vagy adat",
+  facsimile:"Oldalkép ellenőrizve", excerpt:"Keresőkivonat", ocr:"Gépi szöveg", original:"Eredeti irat",
+  family_report:"Családi közlés", unverified:"Ellenőrzésre vár",
+  executed:"Elvégzett munka", planned:"Tervezett munka", interpretation:"Értelmezés", correction:"Helyesbítés",
+  parent_child:"Szülő és gyermek", partners:"Társak", siblings:"Testvérek", other:"Egyéb kapcsolat",
+  verbatim:"Betűhű átirat", paraphrase:"Parafrázis", translation:"Fordítás", observation:"Megfigyelés",
+};
+const hrefRecord = row => `#tetel/${encodeURIComponent(row.publication_id)}/${row.version}`;
+
+function familyCard(row, byId, imageURL, makeLink = hrefRecord) {
+  const f = row.facts;
+  const summary = [historicalDate(f.date),f.locator,f.repository,factLabels[f.certainty],factLabels[f.verification],
+    factLabels[f.episode],factLabels[f.relationship],factLabels[f.text_kind]].filter(Boolean);
+  const safeUrl = f.url && /^https:\/\//i.test(f.url) ? f.url : "";
+  const related = row.references.map(ref => byId.get(ref.publication_id)).filter(Boolean);
+  return `<article class="record publication-card${row.kind === "question" ? " historical-question" : ""}">
+    <h2>${esc(row.title)}</h2>
+    ${summary.length ? `<p class="subtext">${summary.map(esc).join(" · ")}</p>` : ""}
+    ${imageURL ? `<img class="release-image" src="${esc(imageURL)}" alt="${esc(row.title)}" loading="lazy">` : ""}
+    ${row.text ? `<p class="receipt-text">${esc(row.text)}</p>` : ""}
+    ${f.uncertainty ? `<p class="subtext">${esc(f.uncertainty)}</p>` : ""}
+    ${f.information_gain ? `<p>${esc(f.information_gain)}</p>` : ""}
+    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Eredeti forrás</a></p>` : ""}
+    ${f.prompt ? `<p>${esc(f.prompt)}</p>` : ""}
+    ${related.length ? `<p class="links">${related.map(ref => `<a href="${esc(makeLink(ref))}">${esc(ref.title)}</a>`).join("")}</p>` : ""}
+    ${row.rights_basis ? `<p class="subtext">${esc(row.rights_basis)}</p>` : ""}
+    ${row.media?.basis ? `<p class="subtext">${esc(row.media.basis)}</p>` : ""}
+  </article>`;
+}
+</script>
+<script>"use strict";
+
+globalThis.historicalDate = (() => {
+  const months = ["január","február","március","április","május","június",
+    "július","augusztus","szeptember","október","november","december"];
+  const gedMonths = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
+  function format(value) {
+    const text = String(value ?? "");
+    const iso = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(text);
+    const ged = /^(?:(\d{1,2}) )?([A-Z]{3}) (\d{4})$/i.exec(text);
+    const year = iso?.[1] || ged?.[3];
+    const month = iso ? Number(iso[2] ?? 0) : ged ? gedMonths.indexOf(ged[2].toUpperCase()) + 1 : 0;
+    const day = Number((iso ? iso[3] : ged?.[1]) ?? 0);
+    if (year && month >= 1 && month <= 12 && day <= new Date(Date.UTC(+year, month, 0)).getUTCDate())
+      return `${year}. ${months[month - 1]}${day ? " " + day + "." : ""}`;
+    if (iso && !iso[2]) return year + ".";
+    const approximate = /^(ABT|CAL|EST|BEF|AFT) (.+)$/i.exec(text);
+    if (approximate) {
+      const labels = {ABT:"kb.",CAL:"számítva",EST:"becslés",BEF:"előtt",AFT:"után"};
+      const key = approximate[1].toUpperCase(), date = format(approximate[2]);
+      return ["BEF","AFT"].includes(key) ? date + " " + labels[key] : labels[key] + " " + date;
+    }
+    const range = /^(BET|FROM) (.+) (AND|TO) (.+)$/i.exec(text);
+    return range ? format(range[2]) + " – " + format(range[4]) : text;
+  }
+  return format;
+})();
+</script>
+<script>"use strict";
+
+globalThis.pedigree = (() => {
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
+  })[char]);
+  const statusNames = {
+    verified:"Eredeti forrással igazolt", reported:"Közölt, ellenőrzésre vár",
+    hypothesis:"Feltételezett", disputed:"Vitatott", unknown:"Ismeretlen őshely",
+  };
+  const glyph = { verified:"●", reported:"◐", hypothesis:"◇", disputed:"×", unknown:"○" };
+  const ordinal = new Intl.NumberFormat("hu");
+  const edgeRole = {father:"Apa", mother:"Anya"};
+  const maxDepth = 7;
+
+  function slots(graph, root, depth, branch = "") {
+    if (!graph?.people[root]) return [];
+    const edges = new Map();
+    for (const edge of graph.parents) {
+      if (!graph.people[edge.parent]) continue;
+      const key = edge.child + "/" + edge.role;
+      const ordered = edges.get(key) || new Map();
+      const item = ordered.get(edge.parent);
+      const weight = ["hypothesis","reported","verified","disputed"];
+      if (!item || weight.indexOf(edge.status) > weight.indexOf(item.status)) ordered.set(edge.parent,edge);
+      edges.set(key, ordered);
+    }
+    const scoped = graph.roots.includes(root) && Boolean(graph.branch_slots);
+    const branchSlots = graph.branch_slots ?? {};
+    const target = scoped && branch ? Number(Object.keys(branchSlots).find(key => branchSlots[key] === branch)) : 0;
+    const result = [];
+    function visit(index, parentSlot, generation, id, seen, inherited, options, role) {
+      if (target && generation >= 2 && inherited !== branch && branchSlots[index] !== branch) return;
+      if (target && generation < 2 && index > 1 && target >> (2-generation) !== index) return;
+      const currentBranch = (scoped ? branchSlots[index] : graph.people[id]?.branch) || inherited;
+      const status = options.length && !id ? "disputed" : options[0]?.status || "unknown";
+      const slot = { index, generation, parentSlot, id, status, options, role, branch:currentBranch };
+      result.push(slot);
+      if (generation === depth) return;
+      const ancestry = new Set(seen);
+      if (id) ancestry.add(id);
+      for (const [offset, role] of ["father","mother"].entries()) {
+        const candidates = [...(edges.get(id + "/" + role)?.values() ?? [])];
+        const candidate = candidates.length === 1 ? candidates[0] : null;
+        const parent = candidate && !ancestry.has(candidate.parent) ? candidate.parent : null;
+        visit(index*2 + offset, index, generation+1, parent, ancestry, currentBranch, candidates, role);
+      }
+    }
+    visit(1,null,0,root,new Set(),"",[],"");
+    if (!scoped && branch) {
+      const path = new Set([1]);
+      for (const row of result) if (row.branch === branch) {
+        for (let key = row.index; key >= 1; key >>= 1) path.add(key);
+      }
+      return result.filter(row => path.has(row.index));
+    }
+    return result;
+  }
+
+  function displayedSlots(graph, root, branch = "") {
+    const full = slots(graph,root,maxDepth,branch);
+    const depth = Math.max(0,...full.filter(row => row.id || row.options.length).map(row => row.generation));
+    return full.filter(row => row.generation <= depth);
+  }
+
+  function metrics(list, graph) {
+    const ancestors = list.filter(row => row.generation > 0);
+    const known = ancestors.filter(row => row.id);
+    const unique = new Set(known.map(row => row.id));
+    const reached = Math.max(0,...known.map(row => row.generation));
+    let full = 0;
+    for (let g=1; g<=reached; g++) {
+      const generation = ancestors.filter(row => row.generation === g);
+      if (!generation.length || generation.some(row => !row.id)) break;
+      full = g;
+    }
+    const edges = new Map();
+    for (const row of ancestors) {
+      for (const option of row.options) {
+        const key = [option.child,option.parent,option.role].join("/");
+        const rank = row.status === "disputed" ? "disputed" : option.status;
+        if (edges.get(key) !== "disputed") edges.set(key,rank);
+      }
+    }
+    return {slots:ancestors.length, known:known.length, unique:unique.size, reached, full,
+      depth:Math.max(0,...ancestors.map(row => row.generation)), links:edges.size,
+      verified:[...edges.values()].filter(value => value === "verified").length,
+      reported:[...edges.values()].filter(value => value === "reported").length,
+      hypotheses:[...edges.values()].filter(value => value === "hypothesis").length,
+      disputed:[...edges.values()].filter(value => value === "disputed").length,
+      events:[...unique].reduce((total,id) => total + (graph.people[id]?.events ?? []).filter(event => event.status === "verified").length, 0)};
+  }
+
+  function openQuestion(row) {
+    return ["open", "unresolved", "active"].includes(row.facts.question_status);
+  }
+
+  function releaseTree(latest) {
+    const records = [...latest.values()];
+    const kindByPerson = new Map();
+    for (const row of records) for (const ref of row.references) {
+      if (ref.role !== "person") continue;
+      const key = ref.publication_id;
+      if (!kindByPerson.has(key)) kindByPerson.set(key,[]);
+      kindByPerson.get(key).push(row);
+    }
+    const rows = records.filter(row => row.kind === "person");
+    const people = Object.fromEntries(rows.map(row => {
+      const links = kindByPerson.get(row.publication_id) || [];
+      const refs = kind => [...row.references.map(ref => latest.get(ref.publication_id)),...links]
+        .filter(other => other?.kind === kind);
+      const distinct = kind => [...new Map(refs(kind).map(other => [other.publication_id,other])).values()];
+      const url = other => "#tetel/" + encodeURIComponent(other.publication_id) + "/" + other.version;
+      return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text,
+        names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
+        places:distinct("place").map(place => place.title), events:distinct("life_event").map(event => ({
+          label:event.title,date:event.facts.date,detail:event.text,
+          status:event.facts.certainty === "supported" && ["original","facsimile"].includes(event.facts.verification) ? "verified" : "reported",
+          url:url(event),
+        })), sources:distinct("source").map(source => ({label:source.title,url:url(source)})),
+        questions:distinct("question").filter(openQuestion)
+          .map(question => ({label:question.title,url:url(question)})),
+        findings:distinct("finding").map(finding => ({statement:finding.title,url:url(finding)})),
+      }];
+    }));
+    const parents = records.filter(row => row.kind === "relationship" && row.facts.relationship === "parent_child" &&
+      row.facts.certainty !== "refuted").flatMap(row => {
+      const child = row.references.find(ref => ref.role === "child")?.publication_id;
+      const parent = row.references.find(ref => ["father","mother"].includes(ref.role));
+      if (!people[child] || !people[parent?.publication_id] || child === parent.publication_id) return [];
+      const cited = row.references.filter(ref => ["source","evidence"].includes(ref.role))
+        .map(ref => latest.get(ref.publication_id)).filter(Boolean);
+      const evidence = cited.some(item => ["source","observation"].includes(item.kind) &&
+        ["facsimile","original"].includes(item.facts.verification));
+      const status = row.facts.certainty === "disputed" ? "disputed" :
+        row.facts.certainty === "supported" && evidence ? "verified" :
+        row.facts.certainty === "reported" ? "reported" : "hypothesis";
+      return [{id:row.publication_id,child,parent:parent.publication_id,role:parent.role,status,url:urlFor(row)}];
+    });
+    function urlFor(row) {
+      return "#tetel/" + encodeURIComponent(row.publication_id) + "/" + row.version;
+    }
+    const ancestorIds = new Set(parents.map(row => row.parent));
+    const roots = Object.keys(people).filter(id => !ancestorIds.has(id));
+    const branches = Object.fromEntries(records.filter(row => row.kind === "branch" && rows.some(person =>
+      person.references.some(ref => ref.role === "branch" && ref.publication_id === row.publication_id)))
+      .map(row => [row.publication_id,row.title]));
+    for (const row of rows) {
+      const branch = row.references.find(ref => ref.role === "branch" && Object.hasOwn(branches,ref.publication_id));
+      if (branch) people[row.publication_id].branch = branch.publication_id;
+    }
+    return {people,parents,roots:roots.length ? roots : Object.keys(people),branches,maternal:false};
+  }
+
+  function label(graph, row) {
+    const title = row.id ? graph.people[row.id].name : row.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely";
+    return [title, row.generation ? statusNames[row.status] : "0. generáció", row.role && edgeRole[row.role], graph.branches[row.branch]]
+      .filter(Boolean).join(" · ");
+  }
+
+  function place(generation, index, gap = 0) {
+    const offset = index - 2**generation;
+    return (offset + gap) * (180 / 2**generation) - 180;
+  }
+
+  function polar(radius, angle) {
+    const radians = angle * Math.PI / 180;
+    return [500+radius*Math.cos(radians), 478+radius*Math.sin(radians)];
+  }
+
+  function sector(inner, outer, begin, end) {
+    const a = polar(outer,begin), b = polar(outer,end), c = polar(inner,end), d = polar(inner,begin);
+    return `M${a} A${outer},${outer} 0 ${end-begin>180 ? 1:0} 1 ${b} L${c} A${inner},${inner} 0 0 0 ${d} Z`;
+  }
+
+  function titleFor(graph,row) {
+    return row.id ? (!row.generation && graph.roots.includes(row.id) && graph.root_label || graph.people[row.id].diagram_name || graph.people[row.id].name)
+      : row.options.length > 1 ? "Jelöltek" : "";
+  }
+
+  function branchTone(graph, branch) {
+    return graph.branch_slots ? Object.values(graph.branch_slots).indexOf(branch) : -1;
+  }
+
+  function svgLink(graph,row,content) {
+    return `<a tabindex="${row.index === 1 ? 0 : -1}" href="#oshely" data-slot="${row.index}" class="ped-slot is-${row.generation ? row.status : "root"}" data-branch="${escape(row.branch)}" data-branch-tone="${branchTone(graph,row.branch)}" aria-label="${escape(label(graph,row))}">${content}</a>`;
+  }
+
+  function splitName(name) {
+    const words = name.split(" ");
+    let best = [name];
+    for (let i = 1; i < words.length; i++) {
+      const pair = [words.slice(0,i).join(" "), words.slice(i).join(" ")];
+      if (Math.max(...pair.map(text => text.length)) < Math.max(...best.map(text => text.length))) best = pair;
+    }
+    return best;
+  }
+
+  function svgLines(lines) {
+    return `<text>${lines.map((line,index) => `<tspan x="0" y="${(index - (lines.length - 1)/2)*1.12}em">${escape(line)}</tspan>`).join("")}</text>`;
+  }
+
+  function fan(graph,list,depth) {
+    const spacing = 400 / (Math.max(1,depth) + 2.8);
+    const firstRing = spacing * 3.8;
+    const shapes = list.map(row => {
+      if (!row.generation) return svgLink(graph,row,`<rect x="444" y="456" width="112" height="35" rx="3"/>
+        <text class="fan-root" x="500" y="474">${escape(titleFor(graph,row))}</text>`);
+      const begin = place(row.generation,row.index), end = begin + 180/2**row.generation;
+      const gap = Math.min(.17,(end-begin)*.1);
+      const start = begin + gap, stop = end - gap;
+      const inner = 55 + (row.generation > 1 ? firstRing + (row.generation-2)*spacing : 0);
+      const outer = inner + (row.generation === 1 ? firstRing : spacing) - 2;
+      const angle = (start+stop)/2;
+      const [x,y] = polar((inner+outer)/2,angle);
+      const rotation = row.generation === 1 ? 0 : angle+90;
+      const name = titleFor(graph,row);
+      const formatted = name && glyph[row.status] + " " + name;
+      const split = splitName(name);
+      if (split.length > 1) {
+        const shorter = split[0].length <= split[1].length ? 0 : 1;
+        split[shorter] = glyph[row.status] + " " + split[shorter];
+      }
+      return svgLink(graph,row,`<path d="${sector(inner,outer,start,stop)}"/>
+        ${formatted ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
+          ${svgLines([formatted])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
+    });
+    return `<svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
+      <defs><pattern id="ped-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs>
+      ${shapes.slice(1).join("")}${shapes[0] ?? ""}
+    </svg>`;
+  }
+
+  function labelFits(box, matrix, [inner,outer,start,stop]) {
+    const margin = 2;
+    const corners = [[box.x-margin,box.y-margin],[box.x+box.width+margin,box.y-margin],
+      [box.x+box.width+margin,box.y+box.height+margin],[box.x-margin,box.y+box.height+margin]]
+      .map(([x,y]) => new DOMPoint(x,y).matrixTransform(matrix))
+      .map(point => [point.x-500, point.y-478]);
+    return corners.every(([x,y], index) => {
+      const phi = Math.atan2(y,x)*180/Math.PI;
+      const [u,v] = corners[(index+1)%4];
+      const dx = u-x, dy = v-y;
+      const t = Math.max(0,Math.min(1,-(x*dx+y*dy)/(dx*dx+dy*dy)));
+      return phi >= start && phi <= stop && Math.hypot(x,y) <= outer && Math.hypot(x+t*dx,y+t*dy) >= inner;
+    });
+  }
+
+  function fitFanLabels(svg, baseScale) {
+    if (!baseScale) return;
+    const root = svg.querySelector(".fan-root");
+    if (root) root.style.fontSize = (12/baseScale) + "px";
+    for (const group of svg.querySelectorAll(".fan-label")) {
+      const bounds = group.dataset.bounds.split(",").map(Number);
+      const first = group.dataset.generation === "1";
+      for (const text of group.children) text.setAttribute("visibility","hidden");
+      group.setAttribute("visibility","hidden");
+      const sizes = first ? [11,10] : [11];
+      for (const size of sizes) {
+        group.style.fontSize = (size/baseScale) + "px";
+        let placed = false;
+        for (const text of group.children) {
+          const box = text.getBBox();
+          for (const fraction of first ? [.5,.58,.64,.42] : [.5]) {
+            if (first) {
+              const [inner,outer,start,stop] = bounds;
+              const [x,y] = polar(inner + (outer-inner)*fraction,(start+stop)/2);
+              group.setAttribute("transform",`translate(${x} ${y}) rotate(0)`);
+            }
+            if (!labelFits(box,group.transform.baseVal.consolidate().matrix,bounds)) continue;
+            text.removeAttribute("visibility");
+            group.removeAttribute("visibility");
+            placed = true;
+            break;
+          }
+          if (placed) break;
+        }
+        if (placed) break;
+      }
+    }
+  }
+
+  function vertical(graph,list,depth) {
+    list = list.filter(row => row.id || row.options.length);
+    const bySlot = new Map(list.map(row => [row.index,row]));
+    const leaves = list.filter(row => ![row.index*2,row.index*2+1].some(index => bySlot.has(index)))
+      .sort((a,b) => a.index/2**a.generation-b.index/2**b.generation);
+    const leaf = new Map(leaves.map((row,i) => [row.index,61+i*122]));
+    const positions = new Map();
+    for (const row of [...list].reverse()) {
+      const children = [row.index*2,row.index*2+1].map(index => positions.get(index)?.x).filter(x => x != null);
+      const x = children.length ? children.reduce((a,b) => a+b,0)/children.length : leaf.get(row.index) ?? 61;
+      positions.set(row.index,{x,y:(depth-row.generation)*55+23});
+    }
+    const width = Math.max(122,leaves.length*122);
+    const lines = list.filter(row => row.parentSlot && bySlot.has(row.parentSlot)).map(row => {
+      const here = positions.get(row.index), below = positions.get(row.parentSlot), join = (here.y+below.y)/2;
+      return `<path class="ped-edge is-${row.status}" d="M${here.x} ${here.y+17} V${join} H${below.x} V${below.y-17}"/>`;
+    }).join("");
+    const nodes = list.map(row => {
+      const {x,y} = positions.get(row.index);
+      const name = titleFor(graph,row);
+      const lines = name.length > 24 ? splitName(name).flatMap(part => part.length > 14 ? splitName(part) : [part]).reduce(
+        (rows, part, index) => index < 3 ? [...rows,part] : [...rows.slice(0,2),rows[2]+" "+part],[])
+        : name.length > 17 ? splitName(name) : [name];
+      const label = lines.map((line,i) => `<tspan x="${x}" dy="${i ? 10.5 : 0}">${escape(line)}</tspan>`).join("");
+      return svgLink(graph,row,`<rect x="${x-57}" y="${y-17}" width="114" height="34" rx="3"/>
+        ${row.generation ? `<text x="${x-50}" y="${y}" class="status-glyph">${glyph[row.status]}</text>` : ""}
+        <text class="vertical-name" x="${x}" y="${y-(lines.length-1)*5.25}">${label}</text>`);
+    }).join("");
+    return `<svg class="ped-svg ped-vertical" width="${width}" height="${depth*55+46}" viewBox="0 0 ${width} ${depth*55+46}" aria-label="Vertikális családfa">${lines}${nodes}</svg>`;
+  }
+
+  function details(graph,person,slot,refs) {
+    const render = (label,url) => url ? `<a href="${escape(url)}">${escape(label)}</a>` : escape(label);
+    const boxes = (title,items) => items.length ? `<section><h3>${title}</h3><ul>${items.map(item => `<li>${item}</li>`).join("")}</ul></section>` : "";
+    let body = slot?.generation ? `<p class="subtext">${glyph[slot.status]} ${statusNames[slot.status]} · ${slot.generation}. generáció</p>` : "";
+    if (!person) {
+      return `<h2 tabindex="-1">${slot.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely"}</h2>${body}
+        ${boxes("Jelöltek",slot.options.map(edge => render(graph.people[edge.parent].name,refs.person(edge.parent)) || ""))}
+        ${slot.options.length ? "" : '<p>Ehhez az őshelyhez nincs megjeleníthető adat.</p>'}`;
+    }
+    const relations = graph.parents.filter(edge => [edge.child,edge.parent].includes(person.id)).map(edge => {
+      const parent = edge.parent === person.id;
+      const other = graph.people[parent ? edge.child : edge.parent];
+      return other ? `${parent ? "Gyermek" : edgeRole[edge.role]} · ${render(other.name,refs.person(other.id))}
+        <small>${render(statusNames[edge.status],edge.url)}</small>` : "";
+    }).filter(Boolean);
+    body += person.life_dates?.length ? `<p>${person.life_dates.map(item => escape(item.label + " · " + historicalDate(item.date))).join(" · ")}</p>` : "";
+    body += person.life ? `<p>${escape(historicalDate(person.life))}</p>` : "";
+    body += person.description ? `<p>${escape(person.description)}</p>` : "";
+    body += person.names?.length ? `<p class="subtext">${person.names.map(escape).join(" · ")}</p>` : "";
+    body += boxes("Rokonság",relations);
+    body += boxes("Életút",(person.events || []).map(event => [
+      render(event.label,event.url), escape(historicalDate(event.date)), escape(event.place), escape(event.detail),
+      event.status === "reported" ? '<small>Közölt adat</small>' : "",
+    ].filter(Boolean).join(" · ")));
+    body += boxes("Helyek",(person.places || []).map(escape));
+    body += boxes("Források és dokumentumok",(person.sources || []).map(source =>
+      `${render(source.doc ? "Olvasás · "+source.label : source.label,source.url || (source.doc && refs.document?.(source.doc,person.id)) || (source.id && refs.source?.(source.id)))}${source.locator ? ' · '+escape(source.locator) : ""}`));
+    body += boxes("Nyitott kérdések",(person.questions || []).map(item =>
+      render(item.label,item.url || refs.question?.(item.id))));
+    body += boxes("Eredmények",(person.findings || []).map(item =>
+      `${render(item.statement,item.url)}${{provisional:" <small>Előzetes megállapítás</small>",disputed:" <small>Vitatott</small>",refuted:" <small>Cáfolt</small>"}[item.status] || ""}`));
+    return `<h2 tabindex="-1">${escape(person.name)}</h2>${body}
+      <div class="links">${person.url || (slot && refs.profile) ? render("Adatlap és hivatkozások",person.url || refs.profile(person.id)) : ""}
+        ${refs.contribute?.(person.id) ? render("Írj erről a személyről",refs.contribute(person.id)) : ""}</div>`;
+  }
+
+  function progress(m, other = {}) {
+    const rows = [
+      ["Ismert őshelyek",m.known,m.slots,"A kiválasztott fa kijelölt őshelyei."],
+      ["Egyedi felmenők",m.unique,null,"Ugyanaz a személy egyszer számít."],
+      ["Generációs mélység",m.reached,m.depth,`Teljesen kitöltött az első ${m.full} generáció.`],
+      ["Igazolt kapcsolatok",m.verified,m.links,"Eredeti irat vagy ellenőrzött oldalkép alapján."],
+      ["Ellenőrzésre váró kapcsolatok",m.reported,m.links,"Közölt vagy importált kapcsolatok."],
+      ["Nyitott kérdések",other.questions,other.questions_total,"A megjeleníthető kérdésjegyzékben."],
+      ["Dokumentált életúti események",m.events,null,"Ellenőrzött események az egyedi felmenők körében."],
+      ["Ellenőrzött források",other.verified_sources,other.sources_total,"Egyedi forrástételek a megjeleníthető forrásjegyzékben."],
+    ];
+    return `<dl class="progress-grid">${rows.map(([name,value,total,note]) => `<div><dt>${escape(name)}</dt>
+       <dd>${value == null ? "—" : ordinal.format(value)}${total == null ? "" : `<small> / ${ordinal.format(total)}</small>`}</dd>
+       ${total > 0 ? `<meter value="${value}" min="0" max="${total}" aria-label="${escape(name)}"></meter>` : ""}
+       <dd class="subtext">${escape(note)}</dd></div>`).join("")}</dl>`;
+  }
+
+  function mount(node,graph,refs,initial = {}, other = {}) {
+    if (!node || !graph?.roots.length) return;
+    const visibleRoot = !graph.root_label && initial.person && graph.roots.find(id =>
+      slots(graph,id,maxDepth).some(row => row.id === initial.person));
+    const original = visibleRoot || graph.roots[0];
+    let root = initial.subtree && graph.people[initial.subtree] ? initial.subtree : original;
+    let depth = 0;
+    let branch = graph.branches[initial.branch] ? initial.branch : "";
+    let view = initial.view === "vertical" ? "vertical" : "fan";
+    let active = 1, zoom = 1, drag, pointerMoved;
+    const navPeople = (id,ref) => {
+      const match = current.find(row => row.id === id && row.index !== active) || current.find(row => row.id === id);
+      return match ? `#oshely-${match.index}` : refs.person(id,ref);
+    };
+    node.innerHTML = `<div class="ped-toolbar">
+      <div role="group" class="ped-switch" aria-label="Családfanézet"><button type="button" class="quiet-button" data-tree-view="fan">Legyező</button><button type="button" class="quiet-button" data-tree-view="vertical">Vertikális fa</button></div>
+      ${Object.keys(graph.branches).length ? `<label>Családi ág <select data-branch><option value="">Minden ág</option>${
+        Object.entries(graph.branches).map(([id,name]) => `<option value="${escape(id)}">${escape(name)}</option>`).join("")}</select></label>` : ""}
+    </div><div class="ped-layout"><div>
+      <div class="ped-tools"><div class="zoom-actions" aria-label="Családfa nagyítása" role="group">
+        <button class="quiet-button" type="button" data-scale="-1" aria-label="Kicsinyítés">−</button><output aria-live="polite">100%</output><button class="quiet-button" type="button" data-scale="1" aria-label="Nagyítás">+</button>
+        <button class="quiet-button" type="button" data-scale="reset">Alaphelyzet</button></div>
+        <button class="quiet-button" type="button" data-inspect hidden>Adatlap</button>
+        <button class="quiet-button" type="button" data-return hidden>Vissza a teljes fához</button>
+      </div>
+      <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
+      <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
+        `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
+      ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
+        `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
+      <details class="ped-text"><summary>Felmenők generációnként</summary><div></div></details>
+      </div><aside class="ped-person" aria-label="Személyi adatlap"></aside></div>
+      <section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>`;
+    const q = selector => node.querySelector(selector);
+    const scroller = q(".ped-scroll"), canvas = q(".ped-geometry"), person = q(".ped-person");
+    const branchSelect = q("[data-branch]");
+    const card = document.createElement("div");
+    card.className = "ped-tooltip";
+    card.id = "ped-tooltip";
+    card.role = "tooltip";
+    card.hidden = true;
+    node.append(card);
+    let current = [], cardTarget, touched;
+
+    function closeCard() {
+      card.hidden = true;
+      cardTarget?.removeAttribute("aria-describedby");
+      cardTarget = null;
+    }
+
+    function showCard(target, point) {
+      const row = current.find(slot => slot.index === Number(target.dataset.slot));
+      if (!row) return;
+      closeCard();
+      const entry = graph.people[row.id];
+      const name = entry?.name || (row.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely");
+      const dates = entry?.life_dates?.map(item => item.label + " " + historicalDate(item.date)) ?? [];
+      if (entry?.life) dates.push(historicalDate(entry.life));
+      const evidenceLabel = row.options.length === 1 && row.options[0].basis === "imported"
+        && row.status === "reported" ? "Importált kapcsolat" : statusNames[row.status];
+      const lines = [...dates,row.generation + ". generáció", graph.branches[row.branch],
+        row.generation ? evidenceLabel : "", !entry ? row.index + ". őshely" : ""].filter(Boolean);
+      card.innerHTML = `<b>${escape(name)}</b><span>${lines.map(escape).join(" · ")}</span>`;
+      card.hidden = false;
+      cardTarget = target;
+      target.setAttribute("aria-describedby",card.id);
+      const rect = target.querySelector("path, rect")?.getBoundingClientRect() ?? target.getBoundingClientRect();
+      const x = point?.clientX ?? rect.left + rect.width/2;
+      const y = point?.clientY ?? rect.top + rect.height/2;
+      const width = card.offsetWidth, height = card.offsetHeight;
+      card.style.left = Math.round(Math.max(8,Math.min(innerWidth-width-8,x+12))) + "px";
+      card.style.top = Math.round(Math.max(8,Math.min(innerHeight-height-8,y+14+height > innerHeight ? y-height-10 : y+14))) + "px";
+    }
+
+    function relativeBody(slot) {
+      const self = graph.people[slot.id];
+      person.innerHTML = details(graph,self,slot,{...refs,person:navPeople}) +
+        (self && slot.generation ? '<p><button class="quiet-button" type="button" data-branch-in>Ennek a személynek az ősei</button></p>' : "");
+    }
+
+    function setActive(index) {
+      const slot = current.find(row => row.index === Number(index));
+      if (!slot) return;
+      active = slot.index;
+      for (const element of canvas.querySelectorAll("[data-slot]")) element.classList.toggle("is-selected",Number(element.dataset.slot) === active);
+      relativeBody(slot);
+      q("[data-inspect]").hidden = active === 1;
+    }
+
+    function scaleBy(next,center = true) {
+      const oldWidth = canvas.offsetWidth;
+      const oldHeight = canvas.offsetHeight;
+      const x = scroller.scrollLeft+scroller.clientWidth/2;
+      const y = scroller.scrollTop+scroller.clientHeight/2;
+      zoom = next;
+      const svg = canvas.querySelector("svg");
+      if (!svg) return;
+      const natural = Number(svg.getAttribute("width"));
+      const size = view === "fan" ? scroller.clientWidth : Math.min(natural, Math.max(scroller.clientWidth, natural*.74));
+      canvas.style.width = (size*zoom) + "px";
+      svg.style.width = "100%";
+      svg.style.height = "auto";
+      if (view === "fan") fitFanLabels(svg,size/svg.viewBox.baseVal.width);
+      if (view === "vertical") {
+        const names = svg.querySelectorAll(".vertical-name");
+        for (const name of names) {
+          const box = name.getBBox();
+          const safeWidth = name.closest(".ped-slot").classList.contains("is-root") ? 106 : 91;
+          name.setAttribute("visibility", box.width > safeWidth ? "hidden" : "visible");
+        }
+      }
+      if (center && oldWidth && oldHeight) {
+        scroller.scrollTo(x * canvas.offsetWidth / oldWidth - scroller.clientWidth/2,
+          y * canvas.offsetHeight / oldHeight - scroller.clientHeight/2);
+      }
+      q("output").value = Math.round(zoom*100) + "%";
+      q('[data-scale="-1"]').disabled = zoom <= .5;
+      q('[data-scale="1"]').disabled = zoom >= 3;
+    }
+
+    function refresh(id = 1) {
+      closeCard();
+      touched = null;
+      const isOriginal = graph.roots.includes(root);
+      if (!isOriginal) branch = "";
+      if (branchSelect) { branchSelect.value = branch; branchSelect.disabled = !isOriginal; }
+      q("[data-return]").hidden = isOriginal;
+      for (const button of node.querySelectorAll("[data-tree-view]")) button.setAttribute("aria-pressed", button.dataset.treeView === view);
+      current = displayedSlots(graph,root,branch);
+      depth = Math.max(0,...current.map(row => row.generation));
+      canvas.innerHTML = view === "fan" ? fan(graph,current,depth) : vertical(graph,current,depth);
+      scroller.dataset.mode = view;
+      q(".ped-text div").innerHTML = [...new Set(current.map(row => row.generation))].map(g => {
+        const subset = current.filter(row => row.generation === g);
+        return `<section><h3>${g}. generáció</h3><ul>${subset.map(row =>
+          `<li><button type="button" class="ped-text-link" data-slot="${row.index}">${row.generation ? row.index+" · " : ""}${escape(g ? label(graph,row) : titleFor(graph,row))}</button></li>`).join("")}</ul></section>`;
+      }).join("");
+      q(".ped-progress > div").innerHTML = progress(metrics(current,graph),other);
+      const legend = q(".ped-branches");
+      if (legend) legend.hidden = !current.some(row => row.branch);
+      setActive(current.some(row => row.index === Number(id)) ? id : 1);
+      scaleBy(1,false);
+      scroller.scrollTo((scroller.scrollWidth-scroller.clientWidth)/2,view === "vertical" ? scroller.scrollHeight : 0);
+    }
+
+    node.addEventListener("click",event => {
+      const button = event.target.closest("button,a");
+      if (!button) return;
+      if (button.dataset.slot) {
+        event.preventDefault();
+        if (!pointerMoved) {
+          setActive(button.dataset.slot);
+          if (button.closest("svg") && event.pointerType === "touch" && touched !== button) {
+            touched = button;
+            showCard(button,event);
+          } else if (button.matches("button") || event.detail === 0 || event.pointerType === "touch") {
+            closeCard();
+            person.querySelector("h2").focus();
+          }
+        }
+      } else if (button.hash?.startsWith("#oshely-")) {
+        event.preventDefault();
+        setActive(button.hash.slice(8));
+        person.querySelector("h2").focus();
+      } else if (button.hasAttribute("data-inspect")) { person.querySelector("h2").focus(); }
+      else if (button.dataset.treeView) { view = button.dataset.treeView; refresh(active); }
+      else if (button.dataset.scale) {
+        scaleBy(button.dataset.scale === "reset" ? 1 : Math.min(3,Math.max(.5,zoom+.25*Number(button.dataset.scale))));
+      } else if (button.hasAttribute("data-branch-in")) {
+        root = current.find(row => row.index === active).id;
+        refresh();
+        scroller.focus();
+      } else if (button.hasAttribute("data-return")) {
+        root = original;
+        refresh();
+        scroller.focus();
+      }
+    });
+    branchSelect?.addEventListener("change",()=>{branch = branchSelect.value; refresh(active);});
+    canvas.addEventListener("pointerover",event => {
+      const target = event.target.closest("[data-slot]");
+      if (target && event.pointerType === "mouse" && !drag && target !== cardTarget) showCard(target,event);
+    });
+    canvas.addEventListener("pointerout",event => {
+      if (event.pointerType === "mouse" && cardTarget && !(event.relatedTarget instanceof Node && cardTarget.contains(event.relatedTarget))) closeCard();
+    });
+    canvas.addEventListener("focusin",event => {
+      if (event.target.matches("[data-slot]")) {
+        canvas.querySelector('[tabindex="0"]')?.setAttribute("tabindex","-1");
+        event.target.setAttribute("tabindex","0");
+        showCard(event.target);
+      }
+    });
+    canvas.addEventListener("focusout",closeCard);
+    scroller.addEventListener("scroll",closeCard,{passive:true});
+    window.addEventListener("scroll",closeCard,{passive:true});
+    scroller.addEventListener("keydown",event => {
+      if (event.key === "Escape") closeCard();
+      const focused = event.target.closest("a[data-slot]");
+      if (focused && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
+        event.preventDefault();
+        const index = Number(focused.dataset.slot);
+        const nodes = [...canvas.querySelectorAll("a[data-slot]")].sort((a,b) => a.dataset.slot-b.dataset.slot);
+        const i = nodes.indexOf(focused);
+        const neighbor = {ArrowLeft:nodes[i-1],ArrowRight:nodes[i+1],
+          ArrowUp:canvas.querySelector(`[data-slot="${index*2}"],[data-slot="${index*2+1}"]`),
+          ArrowDown:canvas.querySelector(`[data-slot="${Math.floor(index/2)}"]`)}[event.key];
+        neighbor?.focus();
+        return;
+      }
+      const delta = {ArrowLeft:[-48,0],ArrowRight:[48,0],ArrowUp:[0,-48],ArrowDown:[0,48]}[event.key];
+      if (!delta) return;
+      event.preventDefault();
+      scroller.scrollBy(...delta);
+    });
+    scroller.addEventListener("pointerdown", event => {
+      pointerMoved = false;
+      if (event.button !== 0 || event.pointerType !== "mouse") return;
+      closeCard();
+      drag = {x:event.clientX,y:event.clientY,left:scroller.scrollLeft,top:scroller.scrollTop};
+    });
+    scroller.addEventListener("pointermove", event => {
+      if (!drag || (!pointerMoved && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<5)) return;
+      if (!pointerMoved) scroller.setPointerCapture(event.pointerId);
+      pointerMoved = true;
+      scroller.scrollTo(drag.left+drag.x-event.clientX,drag.top+drag.y-event.clientY);
+    });
+    for (const name of ["pointerup","pointercancel","lostpointercapture","pointerleave"])
+      scroller.addEventListener(name,()=>{drag = null; setTimeout(()=>{pointerMoved=false;},0);});
+    refresh((initial.person && slots(graph,root,maxDepth,branch).find(row => row.id === initial.person)?.index) || 1);
+    const updateSize = new ResizeObserver(() => { if (node.isConnected) scaleBy(zoom); });
+    updateSize.observe(scroller);
+    const remove = new MutationObserver(() => {
+      if (!node.isConnected) { window.removeEventListener("scroll",closeCard); updateSize.disconnect(); remove.disconnect(); }
+    });
+    remove.observe(node.parentElement,{childList:true});
+  }
+
+  function coverage(graph,root) {
+    if (!root || !graph.branch_slots) return "";
+    const all = slots(graph, root, maxDepth);
+    const reached = Math.max(0,...all.filter(row => row.id || row.options.length).map(row => row.generation));
+    if (reached < 2) return "";
+    return `<ul class="coverage-strips">${Object.entries(graph.branches).map(([id,name]) => {
+      const generations = Array.from({length:reached-1},(_,i) => {
+        const subset = all.filter(row => row.branch === id && row.generation === i+2);
+        const known = subset.filter(row => row.id).length;
+        const caption = `${i+2}. generáció, ${known} ismert őshely ${subset.length} helyből`;
+        return `<li title="${caption}" aria-label="${caption}"><span>${i+2}.</span> <span>${known}/${subset.length}</span></li>`;
+      });
+      return `<li><span>${escape(name)}</span><ol>${generations.join("")}</ol></li>`;
+    }).join("")}</ul>`;
+  }
+
+  return {slots,displayedSlots,metrics,mount,progress,releaseTree,details,coverage,openQuestion};
+})();
+</script>
+<script>"use strict";
+
+(() => {
+  const button = document.querySelector("#theme");
+  if (!button) return;
+  const choices = {light:"Világos", dark:"Sötét", system:"Rendszerbeállítás"};
+  const order = Object.keys(choices);
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  let choice;
+  try { choice = localStorage.getItem("koncsag-theme"); } catch { /* Session only. */ }
+  if (!order.includes(choice)) choice = "system";
+  const next = () => order[(order.indexOf(choice) + 1) % order.length];
+  function apply() {
+    document.documentElement.dataset.theme = choice === "system" ? (system.matches ? "dark" : "light") : choice;
+    button.dataset.choice = choice;
+    button.title = `Megjelenés: ${choices[choice]}. Következő: ${choices[next()]}.`;
+    button.setAttribute("aria-label", button.title);
+  }
+  button.addEventListener("click", () => {
+    choice = next();
+    try { localStorage.setItem("koncsag-theme", choice); } catch { /* Session only. */ }
+    apply();
+  });
+  system.addEventListener("change", apply);
+  apply();
+})();
+</script>
+<script>window.archiveEdition = {"counts":{"pub-00000000000000000000000000000001":{"person":2}},"created_at":"2026-12-01T10:00:00+00:00","records":[{"facts":{},"kind":"branch","publication_id":"pub-00000000000000000000000000000001","references":[],"rights_basis":"Fiktív kép és szöveg","text":"","title":"A mintabeli családi ág","version":1},{"facts":{},"kind":"person","publication_id":"pub-00000000000000000000000000000002","references":[{"publication_id":"pub-00000000000000000000000000000001","role":"branch"}],"rights_basis":"Fiktív kép és szöveg","text":"A fiktív névsor 1884-ben említi.","title":"Minta Ilona","version":1},{"facts":{},"kind":"person","publication_id":"pub-00000000000000000000000000000003","references":[{"publication_id":"pub-00000000000000000000000000000001","role":"branch"}],"rights_basis":"Fiktív kép és szöveg","text":"","title":"Minta Júlia","version":1},{"facts":{"certainty":"supported","relationship":"parent_child"},"kind":"relationship","publication_id":"pub-00000000000000000000000000000004","references":[{"publication_id":"pub-00000000000000000000000000000002","role":"child"},{"publication_id":"pub-00000000000000000000000000000003","role":"mother"},{"publication_id":"pub-00000000000000000000000000000007","role":"source"}],"rights_basis":"Fiktív kép és szöveg","text":"","title":"Ilona anyja Júlia","version":1},{"facts":{"date":"1884","episode":"executed"},"kind":"journal","publication_id":"pub-00000000000000000000000000000005","references":[{"publication_id":"pub-00000000000000000000000000000007","role":"source"}],"rights_basis":"Fiktív kép és szöveg","text":"A második lapon azonos házszám szerepel.","title":"A névsor áttekintése","version":1},{"facts":{"question_status":"open"},"kind":"question","publication_id":"pub-00000000000000000000000000000006","references":[{"publication_id":"pub-00000000000000000000000000000002","role":"person"}],"rights_basis":"Fiktív kép és szöveg","text":"","title":"Mikor költözött át a család?","version":1},{"facts":{"date":"1884","locator":"2. oldal","verification":"facsimile"},"kind":"source","publication_id":"pub-00000000000000000000000000000007","references":[],"rights_basis":"Fiktív kép és szöveg","text":"","title":"A mintahelyi névsor","version":1},{"facts":{"certainty":"provisional","uncertainty":"A költözés időpontja továbbra is nyitott."},"kind":"finding","publication_id":"pub-00000000000000000000000000000008","references":[{"publication_id":"pub-00000000000000000000000000000002","role":"person"},{"publication_id":"pub-00000000000000000000000000000007","role":"evidence"},{"publication_id":"pub-00000000000000000000000000000009","role":"place"}],"rights_basis":"Fiktív kép és szöveg","text":"A névsor és az összeírás azonos házszámot ad meg. A költözés éve nyitott.","title":"Minta Ilona lakóhelye","version":1},{"facts":{},"kind":"place","publication_id":"pub-00000000000000000000000000000009","references":[],"rights_basis":"Fiktív kép és szöveg","text":"","title":"Mintahely","version":1},{"facts":{},"kind":"image","media":{"basis":"Fiktív újraközlési jog","height":1000,"mime":"image/png","representation":"page","thumb":"documents/pub-0000000000000000000000000000000a-1-thumb.webp","web":"documents/pub-0000000000000000000000000000000a-1-web.webp","width":800},"publication_id":"pub-0000000000000000000000000000000a","references":[{"publication_id":"pub-00000000000000000000000000000007","role":"source"}],"rights_basis":"Fiktív kép és szöveg","text":"","title":"A névsor második oldala","version":1},{"facts":{},"kind":"image","media":{"basis":"Fiktív újraközlési jog","height":185,"mime":"image/png","representation":"crop","thumb":"documents/pub-0000000000000000000000000000000b-1-thumb.webp","web":"documents/pub-0000000000000000000000000000000b-1-web.webp","width":655},"publication_id":"pub-0000000000000000000000000000000b","references":[{"publication_id":"pub-00000000000000000000000000000007","role":"source"}],"rights_basis":"Fiktív kép és szöveg","text":"","title":"A keltezés kivágata","version":1},{"facts":{"episode":"executed"},"kind":"journal","publication_id":"pub-0000000000000000000000000000001a","references":[],"rights_basis":"A jóváhagyott kutatási mandátum közlési kategóriája.","text":"A kijelölt forrás ellenőrzését rögzítettük.","title":"Forráskutatás","version":1}],"sequence":1,"source_sequence":1,"synthetic_demo":true};
+</script>
+<script>"use strict";
+
+const edition = window.archiveEdition;
+const records = edition.records;
+const byId = new Map(records.map(row => [row.publication_id, row]));
+const content = document.querySelector("#family-content");
+const search = document.querySelector("#site-search");
+const nav = {
+  eredmenyek: ["Eredmények", ["finding", "correction"]],
+  naplo: ["Kutatási napló", ["journal"]],
+  kerdesek: ["Nyitott kérdések", ["question"]],
+  forrasok: ["Források", ["source"]],
+  helyek: ["Helyek", ["place"]],
+  dokumentumok: ["Dokumentumtár", ["image"]],
+  archivum: ["Családi archívum", ["branch", "person", "life_event", "contribution"]],
+};
+const empty = '<p class="empty">Ebben a nézetben még nincs közölt tétel.</p>';
+const heading = title => '<header class="page-heading"><h1>' + esc(title) + '</h1></header>';
+const normalized = value => String(value ?? "").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("hu-HU");
+const items = rows => '<ul class="scan-list">' + rows.map(row =>
+  '<li><a href="' + esc(hrefRecord(row)) + '">' + esc(row.title) + '</a><p class="subtext">' +
+  esc(recordKinds[row.kind]) + (row.facts.date ? " · " + esc(historicalDate(row.facts.date)) : "") + '</p></li>').join("") + '</ul>';
+const open = records.filter(pedigree.openQuestion);
+const sources = records.filter(row => row.kind === "source");
+const progress = {
+  questions: open.length,
+  questions_total: records.filter(row => row.kind === "question").length,
+  sources_total: sources.length,
+  verified_sources: sources.filter(row => ["original","facsimile"].includes(row.facts.verification)).length,
+};
+const safePath = url => /^documents\/[a-zA-Z0-9._-]+$/.test(url || "") ? url : "";
+const card = row => familyCard(row, byId, safePath(row.media?.thumb));
+
+function render() {
+  const [route, id, version] = location.hash.slice(1).split("/");
+  for (const link of document.querySelectorAll(".family-mast nav a")) {
+    if (link.hash.slice(1) === (route || "")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (route === "csaladfa") {
+    const graph = pedigree.releaseTree(byId);
+    content.innerHTML = heading("Családfa") + (graph.roots.length ? '<div id="pedigree"></div>' : empty);
+    if (graph.roots.length) pedigree.mount(content.querySelector("#pedigree"), graph,
+      {person: person => graph.people[person]?.url}, {person: id}, progress);
+  } else if (route === "tetel") {
+    const row = byId.get(id);
+    if (!row || String(row.version) !== version) {
+      content.innerHTML = heading("Ez a bejegyzés már nem érhető el") + '<p><a href="#">Áttekintés</a></p>';
+      return;
+    }
+    const image = safePath(row.media?.web);
+    const kind = row.media?.representation === "crop" ? "Kivágat" : "Teljes oldalkép";
+    content.innerHTML = '<p class="record-foot"><a href="#">Áttekintés</a></p>' +
+      familyCard(row, byId, image) +
+      (image ? '<p><a href="' + esc(image) + '">' + kind + ' megnyitása</a></p>' : '') +
+      (row.kind === "person" ? '<p><a href="#csaladfa/' + esc(id) + '">A családfán</a></p>' : '');
+  } else if (route === "kereses") {
+    const query = normalized(search.value.trim());
+    const matching = query ? records.filter(row => normalized([
+      row.title, row.text, ...Object.values(row.facts),
+      ...row.references.map(ref => byId.get(ref.publication_id)?.title),
+    ].join(" ")).includes(query)) : [];
+    content.innerHTML = heading("Keresés") + (!query ? '<p>Írj be nevet, helyet vagy kifejezést.</p>' :
+      (matching.length ? items(matching) : '<p>Nincs találat.</p>'));
+  } else if (Object.hasOwn(nav, route)) {
+    const [label, kinds] = nav[route];
+    const rows = route === "kerdesek" ? open : records.filter(row => kinds.includes(row.kind));
+    const originals = route === "dokumentumok" ? (edition.originals || []).filter(row => safePath(row.file)) : [];
+    const links = row => '<p class="record-foot"><a href="' + esc(hrefRecord(row)) + '">Megnyitás</a></p>';
+    content.innerHTML = heading(label) + (rows.length || originals.length ? rows.map(row =>
+      '<div class="family-record">' + card(row) + links(row) + '</div>').join("") +
+      originals.map(row => '<p><a href="' + esc(row.file) + '">' + esc(row.title) + '</a></p>').join("") : empty);
+  } else {
+    const sections = Object.entries(nav).map(([route, [label, kinds]]) => {
+      const rows = (route === "kerdesek" ? open : records.filter(row => kinds.includes(row.kind))).slice(0, 4);
+      return rows.length ? '<section class="panel"><h2><a href="#' + route + '">' + label + '</a></h2>' +
+        items(rows) + '</section>' : '';
+    });
+    content.innerHTML = heading("Áttekintés") +
+      '<section class="panel"><h2>Kutatási adatok</h2><p>' + progress.questions + ' nyitott kérdés · ' +
+      progress.sources_total + ' forrás · ' + progress.verified_sources + ' eredeti vagy oldalképes forrás</p></section>' +
+      (records.length ? sections.join("") : empty);
+  }
+}
+search.form.addEventListener("submit", event => {
+  event.preventDefault();
+  if (location.hash === "#kereses") render();
+  else location.hash = "kereses";
+});
+document.querySelector("#edition-stamp").textContent =
+  (edition.sequence ?? 0) + ". kiadás · " + (edition.created_at?.slice(0, 10) || "keltezetlen mentés");
+window.addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
