@@ -4,7 +4,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, ch =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const recordKinds = {
   branch:"Családi ágak", person:"Személyek", relationship:"Rokonság", journal:"Kutatási napló",
-  finding:"Eredmények", question:"Nyitott kérdések", source:"Források", image:"Dokumentumképek",
+  finding:"Eredmények", question:"Nyitott kérdések", source:"Források", image:"Dokumentumképek", document:"Dokumentumok",
   place:"Helyek", contribution:"Családi közlések", observation:"Megfigyelések", hypothesis:"Feltevések",
   correction:"Helyesbítések", life_event:"Életúti események",
 };
@@ -29,7 +29,7 @@ function familyCard(row, byId, imageURL, makeLink = hrefRecord, linkLabel = "Ere
     <h2>${esc(row.title)}</h2>
     ${summary.length ? `<p class="subtext">${summary.map(esc).join(" · ")}</p>` : ""}
     ${imageURL ? `<img class="release-image" src="${esc(imageURL)}" alt="${esc(row.title)}" loading="lazy">` : ""}
-    ${row.text ? `<p class="receipt-text">${esc(row.text)}</p>` : ""}
+    ${row.text ? `<p class="receipt-text">${esc(row.text).replace(/\n\n/g, '</p><p class="receipt-text">')}</p>` : ""}
     ${f.uncertainty ? `<p class="subtext">${esc(f.uncertainty)}</p>` : ""}
     ${f.information_gain ? `<p>${esc(f.information_gain)}</p>` : ""}
     ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(linkLabel)}</a></p>` : ""}

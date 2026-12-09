@@ -65,18 +65,18 @@ globalThis.pedigree = (() => {
 
   function metrics(list, graph) {
     const ancestors = list.filter(row => row.generation > 0);
-    const known = ancestors.filter(row => row.id);
+    const known = ancestors.filter(row => row.id && !graph.people[row.id]?.withheld);
     const unique = new Set(known.map(row => row.id));
     const reached = Math.max(0,...known.map(row => row.generation));
     let full = 0;
     for (let g=1; g<=reached; g++) {
       const generation = ancestors.filter(row => row.generation === g);
-      if (!generation.length || generation.some(row => !row.id)) break;
+      if (!generation.length || generation.some(row => !row.id || graph.people[row.id]?.withheld)) break;
       full = g;
     }
     const edges = new Map();
     for (const row of ancestors) {
-      for (const option of row.options) {
+      for (const option of row.options.filter(edge => !edge.layoutOnly)) {
         const key = [option.child,option.parent,option.role].join("/");
         const rank = row.status === "disputed" ? "disputed" : option.status;
         if (edges.get(key) !== "disputed") edges.set(key,rank);
@@ -115,6 +115,7 @@ globalThis.pedigree = (() => {
         names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
         places:distinct("place").map(place => place.title), events:distinct("life_event").map(event => ({
           label:event.title,date:event.facts.date,detail:event.text,
+          place:event.references.map(ref => latest.get(ref.publication_id)).find(item => item?.kind === "place")?.title,
           status:event.facts.certainty === "supported" && ["original","facsimile"].includes(event.facts.verification) ? "verified" : "reported",
           url:url(event),
         })), sources:distinct("source").map(source => ({label:source.title,url:url(source)})),
@@ -135,7 +136,7 @@ globalThis.pedigree = (() => {
       const status = row.facts.certainty === "disputed" ? "disputed" :
         row.facts.certainty === "supported" && evidence ? "verified" :
         row.facts.certainty === "reported" ? "reported" : "hypothesis";
-      return [{id:row.publication_id,child,parent:parent.publication_id,role:parent.role,status,url:urlFor(row)}];
+      return [{id:row.publication_id,child,parent:parent.publication_id,role:parent.role,status,basis:row.facts.verification === "family_report" ? "imported" : undefined,url:urlFor(row)}];
     });
     function urlFor(row) {
       return "#tetel/" + encodeURIComponent(row.publication_id) + "/" + row.version;
@@ -150,6 +151,41 @@ globalThis.pedigree = (() => {
       if (branch) people[row.publication_id].branch = branch.publication_id;
     }
     return {people,parents,roots:roots.length ? roots : Object.keys(people),branches,maternal:false};
+  }
+
+  function positionedTree(latest) {
+    const named = new Map([...latest.values()].filter(row => row.kind === "person" && row.facts.pedigree_slot)
+      .map(row => [row.facts.pedigree_slot,row.publication_id]));
+    if (!named.size) return null;
+    const graph = releaseTree(latest);
+    const branchSlots = Object.fromEntries([...latest.values()]
+      .filter(row => row.kind === "branch" && row.facts.branch_slot)
+      .map(row => [row.facts.branch_slot,row.publication_id]));
+    const reportedPositions = new Set([...latest.values()].filter(row => row.kind === "branch")
+      .flatMap(row => row.facts.pedigree_positions || []));
+    const all = new Map(named);
+    for (const slot of [...named.keys(),...reportedPositions]) {
+      for (let cursor = slot; cursor; cursor >>= 1) {
+        if (all.has(cursor)) continue;
+        const id = "withheld-" + cursor;
+        all.set(cursor,id);
+        graph.people[id] = {id, name:cursor === 1 ? "Kiindulópont" : "Név nélkül",
+          diagram_name:cursor === 1 ? "Kiindulópont" : "", withheld:true};
+      }
+    }
+    const placements = new Set(graph.parents.map(edge => edge.child + "/" + edge.parent + "/" + edge.role));
+    for (const [slot,parent] of all) {
+      if (slot === 1) continue;
+      const childSlot = slot >> 1;
+      const child = all.get(childSlot);
+      const role = slot % 2 ? "mother" : "father";
+      if (placements.has(child + "/" + parent + "/" + role)) continue;
+      const reported = reportedPositions.has(slot) || (named.has(slot) && !named.has(childSlot));
+      graph.parents.push({child,parent,role,status:reported ? "reported" : "unknown",
+        basis:reported ? "imported" : undefined,layoutOnly:!reported});
+    }
+    return {...graph, roots:[all.get(1)], positioned:true, branch_slots:branchSlots,
+      branches:Object.fromEntries(Object.values(branchSlots).map(id => [id,latest.get(id).title]))};
   }
 
   function branchOutline(rows, parentLabels = []) {
@@ -195,7 +231,7 @@ globalThis.pedigree = (() => {
   }
 
   function titleFor(graph,row) {
-    return row.id ? (!row.generation && graph.roots.includes(row.id) && graph.root_label || graph.people[row.id].diagram_name || graph.people[row.id].name)
+    return row.id && (!graph.people[row.id].withheld || row.index === 1) ? (!row.generation && graph.roots.includes(row.id) && graph.root_label || graph.people[row.id].diagram_name || graph.people[row.id].name)
       : row.options.length > 1 ? "Jelöltek" : "";
   }
 
@@ -323,7 +359,7 @@ globalThis.pedigree = (() => {
       const name = titleFor(graph,row);
       const lines = name.length > 24 ? splitName(name).flatMap(part => part.length > 14 ? splitName(part) : [part]).reduce(
         (rows, part, index) => index < 3 ? [...rows,part] : [...rows.slice(0,2),rows[2]+" "+part],[])
-        : name.length > (graph.outline && row.generation === 1 ? 13 : 17) ? splitName(name) : [name];
+        : name.length > (graph.positioned || graph.outline && row.generation === 1 ? 13 : 17) ? splitName(name) : [name];
       const label = lines.map((line,i) => `<tspan x="${x}" dy="${i ? 10.5 : 0}">${escape(line)}</tspan>`).join("");
       return svgLink(graph,row,`<rect x="${x-57}" y="${y-17}" width="114" height="34" rx="3"/>
         ${row.generation ? `<text x="${x-50}" y="${y}" class="status-glyph">${glyph[row.status]}</text>` : ""}
@@ -332,7 +368,7 @@ globalThis.pedigree = (() => {
     return `<svg class="ped-svg ped-vertical" width="${width}" height="${depth*55+46}" viewBox="0 0 ${width} ${depth*55+46}" aria-label="Vertikális családfa">${lines}${nodes}</svg>`;
   }
 
-  function details(graph,person,slot,refs) {
+  function details(graph,person,slot,refs,{showTitle = true} = {}) {
     const render = (label,url) => url ? `<a href="${escape(url)}">${escape(label)}</a>` : escape(label);
     const boxes = (title,items) => items.length ? `<section><h3>${title}</h3><ul>${items.map(item => `<li>${item}</li>`).join("")}</ul></section>` : "";
     let body = slot?.generation ? `<p class="subtext">${glyph[slot.status]} ${statusNames[slot.status]} · ${slot.generation}. generáció</p>` : "";
@@ -341,7 +377,7 @@ globalThis.pedigree = (() => {
         ${boxes("Jelöltek",slot.options.map(edge => render(graph.people[edge.parent].name,refs.person(edge.parent)) || ""))}
         ${slot.options.length ? "" : '<p>Ehhez az őshelyhez nincs megjeleníthető adat.</p>'}`;
     }
-    const relations = graph.parents.filter(edge => [edge.child,edge.parent].includes(person.id)).map(edge => {
+    const relations = graph.parents.filter(edge => !edge.layoutOnly && [edge.child,edge.parent].includes(person.id)).map(edge => {
       const parent = edge.parent === person.id;
       const other = graph.people[parent ? edge.child : edge.parent];
       return other ? `${parent ? "Gyermek" : edgeRole[edge.role]} · ${render(other.name,refs.person(other.id))}
@@ -363,7 +399,7 @@ globalThis.pedigree = (() => {
       render(item.label,item.url || refs.question?.(item.id))));
     body += boxes("Eredmények",(person.findings || []).map(item =>
       `${render(item.statement,item.url)}${{provisional:" <small>Előzetes megállapítás</small>",disputed:" <small>Vitatott</small>",refuted:" <small>Cáfolt</small>"}[item.status] || ""}`));
-    return `<h2 tabindex="-1">${escape(person.name)}</h2>${body}
+    return `${showTitle ? `<h2 tabindex="-1">${escape(person.name)}</h2>` : ""}${body}
       <div class="links">${person.url || (slot && refs.profile) ? render("Adatlap és hivatkozások",person.url || refs.profile(person.id)) : ""}
         ${refs.contribute?.(person.id) ? render("Írj erről a személyről",refs.contribute(person.id)) : ""}</div>`;
   }
@@ -415,7 +451,7 @@ globalThis.pedigree = (() => {
         `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
         `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
-      <details class="ped-text"><summary>Felmenők generációnként</summary><div></div></details>
+      <details class="ped-text"${graph.positioned ? " open" : ""}><summary>Felmenők generációnként</summary><div></div></details>
       </div><aside class="ped-person" aria-label="${graph.outline ? "A kijelölt hely" : "Személyi adatlap"}"></aside></div>
       ${graph.outline ? "" : '<section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>'}`;
     const q = selector => node.querySelector(selector);
@@ -467,7 +503,7 @@ globalThis.pedigree = (() => {
         return;
       }
       person.innerHTML = details(graph,self,slot,{...refs,person:navPeople}) +
-        (self && slot.generation ? '<p><button class="quiet-button" type="button" data-branch-in>Ennek a személynek az ősei</button></p>' : "");
+        (self && !self.withheld && slot.generation ? '<p><button class="quiet-button" type="button" data-branch-in>Ennek a személynek az ősei</button></p>' : "");
     }
 
     function setActive(index) {
@@ -522,8 +558,9 @@ globalThis.pedigree = (() => {
       depth = Math.max(0,...current.map(row => row.generation));
       canvas.innerHTML = view === "fan" ? fan(graph,current,depth) : vertical(graph,current,depth);
       scroller.dataset.mode = view;
-      q(".ped-text div").innerHTML = [...new Set(current.map(row => row.generation))].map(g => {
-        const subset = current.filter(row => row.generation === g);
+      const listed = graph.positioned ? current.filter(row => row.id && !graph.people[row.id]?.withheld) : current;
+      q(".ped-text div").innerHTML = [...new Set(listed.map(row => row.generation))].map(g => {
+        const subset = listed.filter(row => row.generation === g);
         return `<section><h3>${g}. generáció</h3><ul>${subset.map(row =>
           `<li><button type="button" class="ped-text-link" data-slot="${row.index}">${row.generation ? row.index+" · " : ""}${escape(g ? label(graph,row) : titleFor(graph,row))}</button></li>`).join("")}</ul></section>`;
       }).join("");
@@ -644,5 +681,5 @@ globalThis.pedigree = (() => {
     }).join("")}</ul>`;
   }
 
-  return {slots,displayedSlots,metrics,mount,progress,releaseTree,branchOutline,details,coverage,openQuestion};
+  return {slots,displayedSlots,metrics,mount,progress,releaseTree,positionedTree,branchOutline,details,coverage,openQuestion};
 })();
