@@ -19,7 +19,7 @@ const factLabels = {
 };
 const hrefRecord = row => `#tetel/${encodeURIComponent(row.publication_id)}/${row.version}`;
 
-function familyCard(row, byId, imageURL, makeLink = hrefRecord) {
+function familyCard(row, byId, imageURL, makeLink = hrefRecord, linkLabel = "Eredeti forrás") {
   const f = row.facts;
   const summary = [historicalDate(f.date),f.locator,f.repository,factLabels[f.certainty],factLabels[f.verification],
     factLabels[f.episode],factLabels[f.relationship],factLabels[f.text_kind]].filter(Boolean);
@@ -32,7 +32,7 @@ function familyCard(row, byId, imageURL, makeLink = hrefRecord) {
     ${row.text ? `<p class="receipt-text">${esc(row.text)}</p>` : ""}
     ${f.uncertainty ? `<p class="subtext">${esc(f.uncertainty)}</p>` : ""}
     ${f.information_gain ? `<p>${esc(f.information_gain)}</p>` : ""}
-    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Eredeti forrás</a></p>` : ""}
+    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(linkLabel)}</a></p>` : ""}
     ${f.prompt ? `<p>${esc(f.prompt)}</p>` : ""}
     ${related.length ? `<p class="links">${related.map(ref => `<a href="${esc(makeLink(ref))}">${esc(ref.title)}</a>`).join("")}</p>` : ""}
     ${row.rights_basis ? `<p class="subtext">${esc(row.rights_basis)}</p>` : ""}

@@ -152,6 +152,27 @@ globalThis.pedigree = (() => {
     return {people,parents,roots:roots.length ? roots : Object.keys(people),branches,maternal:false};
   }
 
+  function branchOutline(rows, parentLabels = []) {
+    const groups = new Map(rows.filter(row => row.kind === "branch" && row.facts.branch_slot)
+      .map(row => [Number(row.facts.branch_slot),row]));
+    if (groups.size !== 4) return null;
+    const labels = ["Anyai kiindulópont",parentLabels[0] || "Apai oldal",parentLabels[1] || "Anyai oldal"];
+    const people = {}, parents = [], branches = {}, branch_slots = {};
+    for (let slot = 1; slot <= 7; slot++) {
+      const id = String(slot);
+      const group = groups.get(slot);
+      people[id] = {id, name:group?.title || labels[slot - 1], description:group?.text,
+        url:group ? "#tetel/" + group.publication_id + "/" + group.version : ""};
+      if (group) {
+        branches[id] = group.title;
+        branch_slots[slot] = id;
+      }
+      if (slot > 1) parents.push({parent:id, child:String(slot >> 1),
+        role:slot % 2 ? "mother" : "father", status:"reported", basis:"imported"});
+    }
+    return {people,parents,branches,branch_slots,roots:["1"],root_label:"Kiindulópont",outline:true};
+  }
+
   function label(graph, row) {
     const title = row.id ? graph.people[row.id].name : row.options.length > 1 ? "Versengő jelöltek" : "Ismeretlen őshely";
     return [title, row.generation ? statusNames[row.status] : "0. generáció", row.role && edgeRole[row.role], graph.branches[row.branch]]
@@ -302,7 +323,7 @@ globalThis.pedigree = (() => {
       const name = titleFor(graph,row);
       const lines = name.length > 24 ? splitName(name).flatMap(part => part.length > 14 ? splitName(part) : [part]).reduce(
         (rows, part, index) => index < 3 ? [...rows,part] : [...rows.slice(0,2),rows[2]+" "+part],[])
-        : name.length > 17 ? splitName(name) : [name];
+        : name.length > (graph.outline && row.generation === 1 ? 13 : 17) ? splitName(name) : [name];
       const label = lines.map((line,i) => `<tspan x="${x}" dy="${i ? 10.5 : 0}">${escape(line)}</tspan>`).join("");
       return svgLink(graph,row,`<rect x="${x-57}" y="${y-17}" width="114" height="34" rx="3"/>
         ${row.generation ? `<text x="${x-50}" y="${y}" class="status-glyph">${glyph[row.status]}</text>` : ""}
@@ -386,7 +407,7 @@ globalThis.pedigree = (() => {
       <div class="ped-tools"><div class="zoom-actions" aria-label="Családfa nagyítása" role="group">
         <button class="quiet-button" type="button" data-scale="-1" aria-label="Kicsinyítés">−</button><output aria-live="polite">100%</output><button class="quiet-button" type="button" data-scale="1" aria-label="Nagyítás">+</button>
         <button class="quiet-button" type="button" data-scale="reset">Alaphelyzet</button></div>
-        <button class="quiet-button" type="button" data-inspect hidden>Adatlap</button>
+        <button class="quiet-button" type="button" data-inspect hidden>${graph.outline ? "Ág adatai" : "Adatlap"}</button>
         <button class="quiet-button" type="button" data-return hidden>Vissza a teljes fához</button>
       </div>
       <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
@@ -395,8 +416,8 @@ globalThis.pedigree = (() => {
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
         `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
       <details class="ped-text"><summary>Felmenők generációnként</summary><div></div></details>
-      </div><aside class="ped-person" aria-label="Személyi adatlap"></aside></div>
-      <section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>`;
+      </div><aside class="ped-person" aria-label="${graph.outline ? "A kijelölt hely" : "Személyi adatlap"}"></aside></div>
+      ${graph.outline ? "" : '<section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>'}`;
     const q = selector => node.querySelector(selector);
     const scroller = q(".ped-scroll"), canvas = q(".ped-geometry"), person = q(".ped-person");
     const branchSelect = q("[data-branch]");
@@ -440,6 +461,11 @@ globalThis.pedigree = (() => {
 
     function relativeBody(slot) {
       const self = graph.people[slot.id];
+      if (graph.outline) {
+        person.innerHTML = `<h2 tabindex="-1">${escape(self.name)}</h2>` +
+          (self.description ? `<p>${escape(self.description)}</p><p><a href="${escape(self.url)}">Az ág bejegyzése</a></p>` : "");
+        return;
+      }
       person.innerHTML = details(graph,self,slot,{...refs,person:navPeople}) +
         (self && slot.generation ? '<p><button class="quiet-button" type="button" data-branch-in>Ennek a személynek az ősei</button></p>' : "");
     }
@@ -501,7 +527,7 @@ globalThis.pedigree = (() => {
         return `<section><h3>${g}. generáció</h3><ul>${subset.map(row =>
           `<li><button type="button" class="ped-text-link" data-slot="${row.index}">${row.generation ? row.index+" · " : ""}${escape(g ? label(graph,row) : titleFor(graph,row))}</button></li>`).join("")}</ul></section>`;
       }).join("");
-      q(".ped-progress > div").innerHTML = progress(metrics(current,graph),other);
+      if (!graph.outline) q(".ped-progress > div").innerHTML = progress(metrics(current,graph),other);
       const legend = q(".ped-branches");
       if (legend) legend.hidden = !current.some(row => row.branch);
       setActive(current.some(row => row.index === Number(id)) ? id : 1);
@@ -618,5 +644,5 @@ globalThis.pedigree = (() => {
     }).join("")}</ul>`;
   }
 
-  return {slots,displayedSlots,metrics,mount,progress,releaseTree,details,coverage,openQuestion};
+  return {slots,displayedSlots,metrics,mount,progress,releaseTree,branchOutline,details,coverage,openQuestion};
 })();
