@@ -604,15 +604,15 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-site .atlas-map-pin {
   --pin-color: #fff;
   position: relative; display: flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid #262626;
-  border-radius: 50%; background: var(--pin-color); color: #262626; box-shadow: 0 0 0 2px rgba(255,255,255,.85);
+  width: 10px; height: 10px; min-height: 10px; padding: 0; border: 1px solid #262626;
+  border-radius: 50%; background: var(--pin-color); color: #262626; box-shadow: 0 0 0 1px rgba(255,255,255,.85);
 }
 .atlas-site .atlas-map-pin[data-branch="4"] { --pin-color: var(--branch-1); }
 .atlas-site .atlas-map-pin[data-branch="5"] { --pin-color: var(--branch-2); }
 .atlas-site .atlas-map-pin[data-branch="6"] { --pin-color: var(--branch-3); }
 .atlas-site .atlas-map-pin[data-branch="7"] { --pin-color: var(--branch-4); }
 .atlas-map-pin span {
-  position: absolute; left: 34px; top: 50%; transform: translateY(-50%); display: none;
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: none;
   padding: 4px 7px; border: 1px solid #c8c8c4; background: #fff; color: #262626;
   font-size: 12px; line-height: 1.2; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.12);
 }
@@ -732,8 +732,8 @@ meter::-moz-meter-bar { background: var(--control) }
   .atlas-site .atlas-hero-copy { padding: 1.15rem; }
   .atlas-site .atlas-hero h1 { font-size: 18px; }
   .atlas-map { min-height: 310px; }
-  .atlas-site .atlas-map-pin { width: 44px; height: 44px; min-height: 44px; }
+  .atlas-site .atlas-map-pin { width: 14px; height: 14px; min-height: 14px; }
   .atlas-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
-  .atlas-map-pin span { left: 46px; }
+  .atlas-map-pin span { left: 18px; }
   .atlas-home-map figcaption { position: static; }
 }
