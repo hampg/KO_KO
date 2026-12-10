@@ -1,10 +1,11 @@
 :root {
   color-scheme: light;
   --accent: #FA1414;
-  --branch-1: #B4BEC7;
-  --branch-2: #C5AAA4;
-  --branch-3: #B7BFAB;
-  --branch-4: #CDC0A7;
+  --branch-1: #A0CCDA;
+  --branch-2: #FFB2E6;
+  --branch-3: #A8D577;
+  --branch-4: #FFF3B0;
+  --branch-ink: #262626;
   --error: #942D29;
   --paper: #FAFAF9;
   --surface: #fff;
@@ -21,10 +22,11 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --accent: #D8CF9C;
-  --branch-1: #3F4C56;
-  --branch-2: #574442;
-  --branch-3: #444D3E;
-  --branch-4: #554D3E;
+  --branch-1: #A0CCDA;
+  --branch-2: #FFB2E6;
+  --branch-3: #A8D577;
+  --branch-4: #FFF3B0;
+  --branch-ink: #262626;
   --error: #FF9C93;
   --paper: #1C1C1C;
   --surface: #1e1e1e;
@@ -43,9 +45,9 @@ body { margin: 0; color: var(--ink); background: var(--paper) }
 p, h1, h2, h3, ol, ul, dl, dd { margin: 0 }
 ol, ul { list-style: none; padding: 0 }
 h1, h2, h3 { line-height: 1.24; letter-spacing: -.01em; font-weight: 500 }
-h1 { font-size: 24px }
-h2 { font-size: 17px }
-h3 { font-size: 15px }
+h1 { font-size: 18px }
+h2 { font-size: 15px }
+h3 { font-size: 14px }
 a { color: inherit; text-underline-offset: .2em; text-decoration-color: var(--control); text-decoration-thickness: 1px }
 a:hover { text-decoration-color: currentColor }
 a, input, select, button, textarea { font: inherit }
@@ -437,8 +439,8 @@ meter::-moz-meter-bar { background: var(--control) }
   color: var(--atlas-ink);
   background: var(--atlas-paper);
   font-family: var(--atlas-type);
-  font-size: 15px;
-  line-height: 1.58;
+  font-size: 14px;
+  line-height: 1.55;
 }
 .atlas-site .shell { width: min(100%,1300px); max-width: none; padding-inline: clamp(18px,4vw,56px); }
 .atlas-site main { min-height: 64vh; }
@@ -583,34 +585,41 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-stats dd { margin: 0; font: 500 2.25rem/1 var(--atlas-type); }
 .atlas-figure { margin: 0; align-self: start; min-width: 0; }
 .atlas-map {
-  --map-base: var(--surface); --map-land: var(--soft); --map-border: var(--control); --map-grid: var(--line);
-  position: relative; isolation: isolate; min-height: 270px; aspect-ratio: 1.85; overflow: hidden;
-  color: var(--ink); background: var(--map-base); border: 1px solid var(--atlas-rule);
+  position: relative; isolation: isolate; width: 100%; min-height: 320px; aspect-ratio: 1.85; overflow: hidden;
+  color: #262626; background: var(--soft); border: 1px solid var(--atlas-rule);
+  touch-action: pan-x pan-y;
 }
 .atlas-home-map { align-self: stretch; position: relative; }
 .atlas-home-map .atlas-map { aspect-ratio: auto; height: 100%; border: 0; }
 .atlas-home-map figcaption {
-  position: absolute; bottom: 0; left: 0; right: 0;
+  position: absolute; z-index: 2; bottom: 0; left: 0; right: 0;
   color: var(--ink); background: var(--surface); padding: .33rem .7rem;
 }
 .atlas-figure figcaption { display: flex; gap: .45rem 1rem; flex-wrap: wrap; justify-content: space-between; font-size: .73rem; }
-.atlas-map canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; z-index: -1; }
-.atlas-north { position: absolute; top: .7rem; right: .85rem; padding: .25rem .4rem; background: var(--surface); font-size: .82rem; }
-.atlas-site .atlas-marker {
-  display: flex; align-items: center; font-weight: 700; border: 1px solid transparent;
-  position: absolute; transform: translate(-.78rem,-50%);
-  min-height: 1.6rem; padding: .17rem .34rem; gap: .24rem; color: var(--ink);
-  background: var(--surface); text-decoration: none; font-size: clamp(.64rem,1vw,.78rem); white-space: nowrap;
+.atlas-map-message { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; text-align: center; color: #262626; background: var(--soft); }
+.atlas-map .maplibregl-canvas { touch-action: none; }
+.atlas-map .maplibregl-ctrl-group { border: 1px solid #c8c8c4; background: #fff; }
+.atlas-map .maplibregl-ctrl-group button { width: 36px; height: 36px; }
+.atlas-map .maplibregl-ctrl-attrib { color: #262626; background: rgba(255,255,255,.88); font-size: 10px; }
+.atlas-site .atlas-map-pin {
+  --pin-color: #fff;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; min-height: 30px; padding: 0; border: 2px solid #262626;
+  border-radius: 50%; background: var(--pin-color); color: #262626; box-shadow: 0 0 0 2px rgba(255,255,255,.85);
 }
-.atlas-marker::before, .atlas-key span::before { content: ""; width: .56rem; height: .56rem; background: var(--accent); border-radius: 50%; }
-.atlas-marker.marker-family::before { background: var(--control); }
-.atlas-marker.marker-group::before { background: var(--ink); border: 1px solid var(--surface); outline: 1px solid var(--ink); }
-.atlas-site .atlas-marker.is-selected, .atlas-site .atlas-marker:hover { border-color: var(--accent); z-index: 1; }
-.atlas-map[data-atlas-map="region"] .atlas-marker[aria-label="Gyergyóújfalu"],
-.atlas-map[data-atlas-map="region"] .atlas-marker[aria-label="Szamosújvár"],
-.atlas-map[data-atlas-map="bihar"] .atlas-marker[aria-label="Mezőbikács"] {
-  flex-direction: row-reverse; transform: translate(calc(-100% + .78rem),-50%);
+.atlas-site .atlas-map-pin[data-branch="4"] { --pin-color: var(--branch-1); }
+.atlas-site .atlas-map-pin[data-branch="5"] { --pin-color: var(--branch-2); }
+.atlas-site .atlas-map-pin[data-branch="6"] { --pin-color: var(--branch-3); }
+.atlas-site .atlas-map-pin[data-branch="7"] { --pin-color: var(--branch-4); }
+.atlas-map-pin span {
+  position: absolute; left: 34px; top: 50%; transform: translateY(-50%); display: none;
+  padding: 4px 7px; border: 1px solid #c8c8c4; background: #fff; color: #262626;
+  font-size: 12px; line-height: 1.2; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.12);
 }
+.atlas-site .atlas-map-pin:is(:hover,:focus-visible,.is-selected) { z-index: 3; outline: 2px solid #262626; outline-offset: 2px; }
+.atlas-site .atlas-map-pin:is(:hover,:focus-visible,.is-selected) span { display: block; }
+.atlas-key span::before { content: ""; width: .7rem; height: .7rem; background: var(--branch-2); border: 1px solid #262626; border-radius: 50%; }
+.atlas-key span:last-child::before { content: none; }
 .atlas-tabs { display: flex; flex-wrap: wrap; gap: .45rem; margin: .25rem 0 1.25rem; }
 .atlas-tabs a {
   border: 1px solid var(--atlas-rule); padding: .44rem .72rem;
@@ -694,4 +703,37 @@ meter::-moz-meter-bar { background: var(--control) }
   .atlas-paper { min-height: 125px; height: 125px; }
   .atlas-paper strong { font-size: 2.4rem; }
   .atlas-figure figcaption { font-size: .64rem; }
+}
+
+
+/* Family reading typography and interactive atlas map. */
+.atlas-site { font-size: 14px; }
+.atlas-site h1, .atlas-site .atlas-hero h1, .atlas-site .atlas-person-head h1 { font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
+.atlas-site h2, .atlas-site .atlas-place-select h2, .atlas-site .atlas-place-detail .panel h2,
+.atlas-site .atlas-name-index h2, .atlas-site .atlas-year h2, .atlas-site .atlas-life-section h2,
+.atlas-site .ped-person h2 { font-size: 15px; line-height: 1.3; letter-spacing: -.01em; }
+.atlas-site h3 { font-size: 14px; line-height: 1.35; letter-spacing: -.01em; }
+.atlas-site .atlas-head { padding: .7rem 0 .85rem; }
+.atlas-site .atlas-head p { margin-top: .3rem; }
+.atlas-site .atlas-hero { min-height: 345px; }
+.atlas-site .atlas-hero-copy { padding: clamp(1.35rem,3vw,2.6rem); }
+.atlas-site .atlas-hero h1 { margin: .25rem 0 .45rem; }
+.atlas-site .atlas-actions { margin-top: .85rem; }
+.atlas-site .atlas-story { margin: clamp(1.25rem,3vw,2.4rem) 0; }
+.atlas-site .atlas-story > p { margin: .45rem 0 .75rem; }
+.atlas-site .atlas-person-head { padding: .8rem 0 .9rem; }
+.atlas-site .atlas-branch a > span:first-child { font-size: 15px; }
+.atlas-site .atlas-paper strong { font-size: 24px; }
+.atlas-site .atlas-life strong { font-size: 15px; }
+.ped-slot[data-branch-tone] text { fill: var(--branch-ink); }
+.atlas-site .atlas-feature-story { max-width: 74ch; }
+@media (max-width: 640px) {
+  .atlas-site .atlas-hero { min-height: 0; }
+  .atlas-site .atlas-hero-copy { padding: 1.15rem; }
+  .atlas-site .atlas-hero h1 { font-size: 18px; }
+  .atlas-map { min-height: 310px; }
+  .atlas-site .atlas-map-pin { width: 44px; height: 44px; min-height: 44px; }
+  .atlas-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+  .atlas-map-pin span { left: 46px; }
+  .atlas-home-map figcaption { position: static; }
 }

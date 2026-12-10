@@ -12,6 +12,7 @@ const factLabels = {
   supported:"Bizonyítékokkal alátámasztva", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
   unresolved:"Nyitott kérdés", refuted:"Cáfolt feltevés", reported:"Közölt emlék vagy adat",
   facsimile:"Oldalkép ellenőrizve", excerpt:"Keresőkivonat", ocr:"Gépi szöveg", original:"Eredeti irat",
+  catalogue:"Intézményi katalógus", pdf_text:"Dokumentumszöveg ellenőrizve", secondary_source:"Másodlagos életrajzi forrás",
   family_report:"Családi közlés", unverified:"Ellenőrzésre vár",
   executed:"Elvégzett munka", planned:"Tervezett munka", interpretation:"Értelmezés", correction:"Helyesbítés",
   parent_child:"Szülő és gyermek", partners:"Társak", siblings:"Testvérek", other:"Egyéb kapcsolat",
