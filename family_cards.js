@@ -24,7 +24,7 @@ function familyCard(row, byId, imageURL, makeLink = hrefRecord, linkLabel = "Ere
   const f = row.facts;
   const summary = [historicalDate(f.date),f.locator,f.repository,factLabels[f.certainty],factLabels[f.verification],
     factLabels[f.episode],factLabels[f.relationship],factLabels[f.text_kind]].filter(Boolean);
-  const safeUrl = f.url && /^https:\/\//i.test(f.url) ? f.url : "";
+  const safeUrl = f.url && /^https?:\/\//i.test(f.url) ? f.url : "";
   const related = row.references.map(ref => byId.get(ref.publication_id)).filter(Boolean);
   return `<article class="record publication-card${row.kind === "question" ? " historical-question" : ""}">
     <h2>${esc(row.title)}</h2>

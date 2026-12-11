@@ -583,6 +583,7 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-stats div { display: flex; flex-direction: column-reverse; gap: .15rem; }
 .atlas-stats dt { color: var(--atlas-muted); font-size: .84rem; }
 .atlas-stats dd { margin: 0; font: 500 2.25rem/1 var(--atlas-type); }
+.atlas-stats-note { margin: -.45rem 0 1rem; color: var(--atlas-muted); font-size: .8rem; max-width: 72ch; }
 .atlas-figure { margin: 0; align-self: start; min-width: 0; }
 .atlas-map {
   position: relative; isolation: isolate; width: 100%; min-height: 320px; aspect-ratio: 1.85; overflow: hidden;
@@ -696,6 +697,8 @@ meter::-moz-meter-bar { background: var(--control) }
   .atlas-home-map .atlas-map { min-height: 230px; }
   .atlas-map { min-height: 245px; }
   .atlas-branches { grid-template-columns: repeat(2,1fr); }
+  .atlas-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+  .atlas-stats dd { font-size: 2rem; }
   .atlas-branch:nth-child(3) { border-left: 1px solid var(--atlas-rule); }
   .atlas-head, .atlas-story header { display: block; }
   .atlas-story header .atlas-link, .atlas-head .atlas-link { margin-top: .45rem; }

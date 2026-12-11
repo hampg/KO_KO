@@ -240,12 +240,24 @@ function atlasDocuments(id = "") {
 
 function atlasHome() {
   const story = records.find(row => row.kind === "finding" && row.title === "Öt diploma és egy szegedi szakdolgozat");
-  const latest = byId.get("pub-b8bcd8c1a3ac5b738d37200cb4e5cdab");
+  const latest = records.filter(row => row.kind === "journal" && roundNumber(row) > 0)
+    .sort((a,b) => roundNumber(b) - roundNumber(a) || (b.facts.date || "").localeCompare(a.facts.date || ""))[0];
+  const latestRound = latest ? roundNumber(latest) : 0;
   const latestFeature = latest ? '<section class="atlas-story atlas-latest-story"><header><div>' +
-    '<p class="atlas-kicker">Legfrissebb eredmények · 2026. december 11.</p><h2>' + esc(latest.title) +
-    '</h2></div>' + atlasLink("#naplo/10","A 10. kör és bizonyítékai") + '</header>' + paragraphs(latest) +
+    '<p class="atlas-kicker">Legfrissebb eredmények · ' + esc(historicalDate(latest.facts.date)) + '</p><h2>' + esc(latest.title) +
+    '</h2></div>' + atlasLink("#naplo/" + latestRound,"A " + latestRound + ". kör és bizonyítékai") + '</header>' + paragraphs(latest) +
     '<div class="atlas-actions">' + atlasLink("#eredmenyek","Összes megállapítás") +
     atlasLink("#kerdesek","Nyitott hipotézisek és kérdések") + '</div></section>' : "";
+  const people = atlasFamilyRows();
+  const ancestorCount = people.filter(row => row.facts.pedigree_slot !== undefined).length;
+  const candidateCount = people.length - ancestorCount;
+  const hypothesisCount = records.filter(row => row.kind === "hypothesis" && !["supported","refuted"].includes(row.facts.certainty)).length;
+  const researchRoundCount = Math.max(0,...records.map(roundNumber));
+  const stats = '<section aria-labelledby="atlas-progress-title"><h2 id="atlas-progress-title" class="sr-only">A kutatás jelenlegi mérőszámai</h2>' +
+    '<dl class="atlas-stats">' + [[ancestorCount,"Azonosított felmenő"],[candidateCount,"Kutatott személyjelölt"],
+      [hypothesisCount,"Nyitott hipotézis"],[researchRoundCount,"Kutatási kör"]].map(([number,label]) =>
+      '<div><dt>' + esc(label) + '</dt><dd>' + number + '</dd></div>').join("") + '</dl>' +
+    '<p class="atlas-stats-note">A jelölt külön kutatott személy, nem automatikusan bizonyított felmenő vagy családfai kapcsolat.</p></section>';
   const ilona = byId.get("pub-efc0323707bfd77a15c75d89");
   const feature = story ? '<section class="atlas-story atlas-feature-story"><header><div><p class="atlas-kicker">Egy családi történet nyomában</p>' +
     '<h2>' + esc(story.title) + '</h2></div>' + atlasLink(hrefRecord(story),"A történet és forrásai") +
@@ -260,7 +272,7 @@ function atlasHome() {
     '<h1>Családi atlasz</h1><p>A felmenőink, életük helyszínei és az iratok, amelyekből a történetük kirajzolódik.</p>' +
     '<div class="atlas-actions">' + atlasLink("#csaladfa","Családfa megnyitása","atlas-primary") +
     atlasLink("#helyek","Helyek a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
-    latestFeature + atlasBranchNavigation() + feature +
+    stats + latestFeature + atlasBranchNavigation() + feature +
     '<section class="atlas-home-bottom"><div><h2>Nevek, helyek, iratok</h2>' +
     '<p>A családfától eljuthatsz egy ismerős névhez, a térképről egy település történeteihez, a régi iratoktól pedig a bennük szereplő emberekhez.</p>' +
     atlasLink("#muhely","Hogyan olvassuk a forrásokat?") + '</div><div><h2>Mit őriz a család?</h2>' +
@@ -296,7 +308,7 @@ function atlasTimeline(id) {
 }
 
 function atlasRounds() {
-  return routeRows("naplo",["journal"]).filter(row => roundNumber(row) && !row.facts.research_outcome).sort(inResearchOrder);
+  return routeRows("naplo",["journal"]).filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder);
 }
 
 function atlasWorkshop() {
@@ -442,7 +454,7 @@ const panelLinks = (title, rows) => rows.length ?
 const imagesFor = row => linked(row, "image").filter(image => safePath(image.media?.web))
   .sort((a,b) => Number(a.media.representation === "crop") - Number(b.media.representation === "crop") ||
     a.title.localeCompare(b.title,"hu"));
-const originalLink = (row, label) => row.facts.url && /^https:\/\//.test(row.facts.url) ?
+const originalLink = (row, label) => row.facts.url && /^https?:\/\//i.test(row.facts.url) ?
   '<a href="' + esc(row.facts.url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>' : "";
 const roundNumber = row => row.facts.research_round || 0;
 const inResearchOrder = (a,b) => roundNumber(a) - roundNumber(b) ||
@@ -485,7 +497,8 @@ function documentImageMarkup(variants) {
         index + '" aria-pressed="false"><img src="' + esc(safePath(image.media.thumb)) +
         '" alt="">' + esc(image.title) + '</button></li>').join("") + '</ul>' : "") +
     '<div class="restored-highlights" aria-label="Jelölt szövegrészek"></div><div class="restored-scroll" tabindex="0" aria-label="Görgethető oldalkép"><div class="restored-canvas"><img class="restored-page" alt=""><div class="restored-marks"></div></div></div>' +
-    '<p class="restored-open"><a target="_blank" rel="noopener noreferrer">Kép megnyitása külön lapon</a></p></section>';
+    '<p class="restored-open"><a data-image-web target="_blank" rel="noopener noreferrer">Webes kép megnyitása</a>' +
+    '<span data-image-original-separator> · </span><a data-image-original target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása</a></p></section>';
 }
 
 function activateDocumentReader(variants) {
@@ -515,7 +528,13 @@ function activateDocumentReader(variants) {
     }
     image.alt = variant.title;
     image.src = safePath(variant.media.web);
-    viewer.querySelector(".restored-open a").href = safePath(variant.media.web);
+    viewer.querySelector("[data-image-web]").href = safePath(variant.media.web);
+    const original = viewer.querySelector("[data-image-original]");
+    const originalPath = safePath(variant.media.original);
+    original.hidden = !originalPath;
+    viewer.querySelector("[data-image-original-separator]").hidden = !originalPath;
+    if (originalPath) original.href = originalPath;
+    else original.removeAttribute("href");
     setZoom(100);
     scroll.scrollTo(0,0);
     marks.replaceChildren();
@@ -582,12 +601,12 @@ function activateDocumentReader(variants) {
 
 function researchJournal(id, outcome) {
   const journal = routeRows("naplo", ["journal", "correction"]);
-  const rounds = journal.filter(row => roundNumber(row) && !row.facts.research_outcome).sort(inResearchOrder);
+  const rounds = journal.filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder);
   const selected = id && rounds.find(row => String(roundNumber(row)) === id);
   const outcomeKey = Object.hasOwn(outcomeLabels,outcome) ? outcome : "";
   const filter = (path, label, active) => '<a href="' + esc(path) + '"' +
     (active ? ' aria-current="true"' : '') + '>' + esc(label) + '</a>';
-  const entries = journal.filter(row => !roundNumber(row) || row.facts.research_outcome)
+  const entries = journal.filter(row => !rounds.includes(row))
     .filter(row => (!selected || roundNumber(row) === roundNumber(selected)) &&
       (!outcomeKey || row.facts.research_outcome === outcomeKey)).sort(inResearchOrder);
   return heading("Kutatási napló") +
@@ -648,6 +667,7 @@ function render() {
       return;
     }
     const image = safePath(row.media?.web);
+    const originalImage = safePath(row.media?.original);
     const kind = row.media?.representation === "crop" ? "Kivágat" : "Teljes oldalkép";
     const namedPerson = row.kind === "person" && namedTree?.people[id];
     const record = row.kind === "document" ? documentPage(row) : namedPerson && richEdition ? atlasPerson(row,namedPerson) : namedPerson
@@ -655,7 +675,8 @@ function render() {
         {person: person => namedTree.people[person]?.url}) + '</article>' : card(row,image);
     content.innerHTML = '<p class="record-foot"><a href="#">Áttekintés</a></p>' +
       record +
-      (image ? '<p><a href="' + esc(image) + '">' + kind + ' megnyitása</a></p>' : '') +
+      (image ? '<p><a href="' + esc(image) + '" target="_blank" rel="noopener noreferrer">' + kind + ' megnyitása</a></p>' : '') +
+      (originalImage ? '<p><a href="' + esc(originalImage) + '" target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása</a></p>' : '') +
       (row.kind === "person" && !richEdition ? '<p><a href="#csaladfa/' + esc(id) + '">A családfán</a></p>' : '');
     if (participation && ["person", "source", "image", "document", "finding", "question", "branch"].includes(row.kind)) {
       content.insertAdjacentHTML("beforeend", '<p><a href="' + esc(participationLink + "/" + id + "/" + version) +
@@ -710,7 +731,9 @@ function render() {
     content.innerHTML = researchJournal(id,version);
   } else if (Object.hasOwn(nav, route)) {
     const [label, kinds] = nav[route];
-    const rows = routeRows(route, kinds);
+    const routeRecords = routeRows(route, kinds);
+    const rows = route === "eredmenyek" ? routeRecords.map((row,index) => ({row,index}))
+      .sort((a,b) => roundNumber(b.row) - roundNumber(a.row) || b.index - a.index).map(item => item.row) : routeRecords;
     const originals = route === "dokumentumok" ? (edition.originals || []).filter(row => safePath(row.file)) : [];
     const links = row => '<p class="record-foot"><a href="' + esc(hrefRecord(row)) + '">Megnyitás</a></p>';
     content.innerHTML = heading(label) + (rows.length || originals.length ? rows.map(row =>
