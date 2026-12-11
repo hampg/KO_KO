@@ -240,6 +240,12 @@ function atlasDocuments(id = "") {
 
 function atlasHome() {
   const story = records.find(row => row.kind === "finding" && row.title === "Öt diploma és egy szegedi szakdolgozat");
+  const latest = byId.get("pub-b8bcd8c1a3ac5b738d37200cb4e5cdab");
+  const latestFeature = latest ? '<section class="atlas-story atlas-latest-story"><header><div>' +
+    '<p class="atlas-kicker">Legfrissebb eredmények · 2026. december 11.</p><h2>' + esc(latest.title) +
+    '</h2></div>' + atlasLink("#naplo/10","A 10. kör és bizonyítékai") + '</header>' + paragraphs(latest) +
+    '<div class="atlas-actions">' + atlasLink("#eredmenyek","Összes megállapítás") +
+    atlasLink("#kerdesek","Nyitott hipotézisek és kérdések") + '</div></section>' : "";
   const ilona = byId.get("pub-efc0323707bfd77a15c75d89");
   const feature = story ? '<section class="atlas-story atlas-feature-story"><header><div><p class="atlas-kicker">Egy családi történet nyomában</p>' +
     '<h2>' + esc(story.title) + '</h2></div>' + atlasLink(hrefRecord(story),"A történet és forrásai") +
@@ -254,7 +260,7 @@ function atlasHome() {
     '<h1>Családi atlasz</h1><p>A felmenőink, életük helyszínei és az iratok, amelyekből a történetük kirajzolódik.</p>' +
     '<div class="atlas-actions">' + atlasLink("#csaladfa","Családfa megnyitása","atlas-primary") +
     atlasLink("#helyek","Helyek a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
-    atlasBranchNavigation() + feature +
+    latestFeature + atlasBranchNavigation() + feature +
     '<section class="atlas-home-bottom"><div><h2>Nevek, helyek, iratok</h2>' +
     '<p>A családfától eljuthatsz egy ismerős névhez, a térképről egy település történeteihez, a régi iratoktól pedig a bennük szereplő emberekhez.</p>' +
     atlasLink("#muhely","Hogyan olvassuk a forrásokat?") + '</div><div><h2>Mit őriz a család?</h2>' +
