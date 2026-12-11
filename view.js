@@ -461,6 +461,37 @@ const inResearchOrder = (a,b) => roundNumber(a) - roundNumber(b) ||
   (a.facts.date || "").localeCompare(b.facts.date || "") || a.title.localeCompare(b.title,"hu");
 const documentsForFinding = row => documentRecords.filter(doc => refsOf(doc,"observation").some(obs =>
   row.references.some(ref => ref.publication_id === obs.publication_id)));
+
+function findingEvidenceMarkup(row) {
+  const variants = imagesFor(row).filter(image => image.media.representation === "crop");
+  if (!variants.length) return "";
+  return '<section class="finding-evidence" aria-label="Bizonyító képkivágatok"><header><h3>Bizonyító képkivágatok</h3><span>' +
+    variants.length + ' forráskivágat</span></header><div class="finding-evidence-grid">' + variants.map(image => {
+      const web = safePath(image.media.web);
+      const original = safePath(image.media.original);
+      return '<figure><a class="finding-crop-link" href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' +
+        '<img src="' + esc(safePath(image.media.thumb)) + '" alt="' + esc(image.title) + '" loading="lazy"></a>' +
+        '<figcaption>' + esc(image.title) + '<span>' + (original ? '<a href="' + esc(original) +
+        '" target="_blank" rel="noopener noreferrer">Eredeti méret</a> · ' : '') + '<a href="' + esc(hrefRecord(image)) +
+        '">Képadatlap</a></span></figcaption></figure>';
+    }).join("") + '</div></section>';
+}
+
+function findingWorkMarkup(row, expanded = false) {
+  if (!row.facts.research_idea) return "";
+  const fields = [["research_idea","Az ötlet"],["research_work","Elvégzett munka"],
+    ["research_difficulty","Nehézség és bizonyítéki határ"],["research_next","Következő cáfolati lépés"]];
+  return '<details class="finding-work"' + (expanded ? ' open' : '') + '><summary><strong>Kutatási műhely</strong>' +
+    '<span>ötlet · munkafolyamat · nehézség · következő lépés</span></summary><dl>' + fields.map(([key,label]) =>
+      '<div><dt>' + esc(label) + '</dt><dd>' + esc(row.facts[key]) + '</dd></div>').join("") + '</dl></details>';
+}
+
+const findingCard = (row, expanded = false) => card(row) + findingEvidenceMarkup(row) + findingWorkMarkup(row,expanded);
+const findingOverview = () => '<section class="finding-overview"><p>Nemcsak a végkövetkeztetések: a kutatási ötletek, a vizsgált oldalak, a zsákutcák és a következő cáfolati lépések is olvashatók.</p><p>' +
+  records.filter(row => row.kind === "finding" && row.facts.research_idea).length + ' műhelyjegyzet · ' +
+  records.filter(row => row.kind === "image" && row.references.some(ref => ref.role === "evidence_for")).length +
+  ' célzott képkivágat · a képek eredeti méretben is megnyithatók</p></section>';
+
 const outcomeLabels = {no_match:"Eredménytelen keresés", access_blocked:"Hozzáférési akadály",
   found:"Találat", correction:"Helyesbítés"};
 
@@ -670,7 +701,7 @@ function render() {
     const originalImage = safePath(row.media?.original);
     const kind = row.media?.representation === "crop" ? "Kivágat" : "Teljes oldalkép";
     const namedPerson = row.kind === "person" && namedTree?.people[id];
-    const record = row.kind === "document" ? documentPage(row) : namedPerson && richEdition ? atlasPerson(row,namedPerson) : namedPerson
+    const record = row.kind === "document" ? documentPage(row) : row.kind === "finding" && richEdition ? findingCard(row,true) : namedPerson && richEdition ? atlasPerson(row,namedPerson) : namedPerson
       ? '<article class="record">' + pedigree.details(namedTree, {...namedPerson, url:null}, null,
         {person: person => namedTree.people[person]?.url}) + '</article>' : card(row,image);
     content.innerHTML = '<p class="record-foot"><a href="#">Áttekintés</a></p>' +
@@ -736,8 +767,8 @@ function render() {
       .sort((a,b) => roundNumber(b.row) - roundNumber(a.row) || b.index - a.index).map(item => item.row) : routeRecords;
     const originals = route === "dokumentumok" ? (edition.originals || []).filter(row => safePath(row.file)) : [];
     const links = row => '<p class="record-foot"><a href="' + esc(hrefRecord(row)) + '">Megnyitás</a></p>';
-    content.innerHTML = heading(label) + (rows.length || originals.length ? rows.map(row =>
-      '<div class="family-record">' + card(row) + links(row) + '</div>').join("") +
+    content.innerHTML = heading(label) + (route === "eredmenyek" ? findingOverview() : "") + (rows.length || originals.length ? rows.map(row =>
+      '<div class="family-record">' + (route === "eredmenyek" && row.kind === "finding" ? findingCard(row) : card(row)) + links(row) + '</div>').join("") +
       originals.map(row => '<p><a href="' + esc(row.file) + '">' + esc(row.title) + '</a></p>').join("") :
       route === "dokumentumok" && introduction ? '<p>A kiadás a dokumentumokról bibliográfiai leírást és olvasati megjegyzést közöl. A <a href="#forrasok">forrásjegyzék</a> megadja az elérhető nyilvános mutatókat és az ellenőrzés módját.</p>' : empty);
   } else if (richEdition) {
