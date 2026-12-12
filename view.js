@@ -44,7 +44,7 @@ function atlasSetup() {
   footer.insertAdjacentHTML("beforeend",'<nav aria-label="További nézetek">' +
     ['forrasok','naplo','kerdesek','archivum'].map(route =>
       '<a href="#' + route + '">' + esc(nav[route][0]) + '</a>').join("") +
-    '<a href="#modszertan">Módszertan</a></nav>');
+    '<a href="#modszertan">Módszertan</a><a href="#teendok">További teendők</a></nav>');
   search.placeholder = "Név, hely vagy forrástétel";
 }
 
@@ -315,12 +315,19 @@ function atlasWorkshop() {
   return atlasHead("A kutatás nyomai","Megmutatjuk, milyen iratokból és családi emlékekből álltak össze a történetek, és hol vannak még bizonytalan pontok.") +
     '<div class="atlas-workshop-links">' +
       atlasLink("#eredmenyek","Megállapítások és helyesbítések") + atlasLink("#kerdesek","Nyitott kérdések") +
-      atlasLink("#forrasok","Forrásjegyzék") + atlasLink("#modszertan","Módszertan") + '</div>' +
+      atlasLink("#forrasok","Forrásjegyzék") + atlasLink("#modszertan","Módszertan") + atlasLink("#teendok","További teendők") + '</div>' +
     '<section class="atlas-story"><header><div><h2>Kutatási körök</h2></div>' + atlasLink("#naplo","Teljes napló") +
     '</header><div class="atlas-round-grid">' + atlasRounds().map(row => '<article><p class="atlas-meta">' +
       esc(historicalDate(row.facts.date)) + '</p><h3><a href="#naplo/' + roundNumber(row) + '">' + esc(row.title) + '</a></h3>' +
       paragraphs(row) + '</article>').join("") + '</div></section>' +
     '<section class="atlas-story"><h2>A következő ellenőrzések</h2>' + items(open) + '</section>';
+}
+
+function atlasTasks() {
+  const tasks = records.filter(row => row.kind === "task" && row.facts.status === "planned");
+  return atlasHead("További teendők","Külön munkafázisban elvégzendő dokumentációs, lektorálási és életrajzi feladatok. A nyilvántartás nem jelzi azok elvégzettnek láttatását.",
+    atlasLink("#modszertan","Vissza a módszertanhoz")) +
+    (tasks.length ? '<div class="atlas-task-list">' + tasks.map(row => card(row)).join("") + '</div>' : empty);
 }
 
 function atlasNameIndex() {
@@ -747,8 +754,11 @@ function render() {
     ].join(" ")).includes(query)) : [];
     content.innerHTML = heading("Keresés") + (!query ? '<p>Írj be nevet, helyet vagy kifejezést.</p>' :
       (matching.length ? items(matching) : '<p>Nincs találat.</p>'));
+  } else if (route === "teendok" && methodology) {
+    content.innerHTML = atlasTasks();
   } else if (route === "modszertan" && methodology) {
-    content.innerHTML = heading(methodology.title) + '<section class="panel">' + paragraphs(methodology) + '</section>';
+    content.innerHTML = heading(methodology.title) + '<section class="panel">' + paragraphs(methodology) + '</section>' +
+      '<p>' + atlasLink("#teendok","További teendők megnyitása") + '</p>';
   } else if (route === "dokumentumok" && richEdition) {
     content.innerHTML = atlasDocuments(id);
   } else if (route === "helyek" && richEdition) {

@@ -6,7 +6,7 @@ const recordKinds = {
   branch:"Családi ágak", person:"Személyek", relationship:"Rokonság", journal:"Kutatási napló",
   finding:"Eredmények", question:"Nyitott kérdések", source:"Források", image:"Dokumentumképek", document:"Dokumentumok",
   place:"Helyek", contribution:"Családi közlések", observation:"Megfigyelések", hypothesis:"Feltevések",
-  correction:"Helyesbítések", life_event:"Életúti események",
+  correction:"Helyesbítések", life_event:"Életúti események", task:"További teendők",
 };
 const factLabels = {
   supported:"Bizonyítékokkal alátámasztva", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",

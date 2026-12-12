@@ -134,7 +134,7 @@ globalThis.pedigree = (() => {
       const evidence = cited.some(item => ["source","observation"].includes(item.kind) &&
         ["facsimile","original"].includes(item.facts.verification));
       const status = row.facts.certainty === "disputed" ? "disputed" :
-        row.facts.certainty === "supported" && evidence ? "verified" :
+        ["supported","primary_source"].includes(row.facts.certainty) && evidence ? "verified" :
         row.facts.certainty === "reported" ? "reported" : "hypothesis";
       return [{id:row.publication_id,child,parent:parent.publication_id,role:parent.role,status,basis:row.facts.verification === "family_report" ? "imported" : undefined,url:urlFor(row)}];
     });
@@ -184,7 +184,9 @@ globalThis.pedigree = (() => {
       graph.parents.push({child,parent,role,status:reported ? "reported" : "unknown",
         basis:reported ? "imported" : undefined,layoutOnly:!reported});
     }
-    return {...graph, roots:[all.get(1)], positioned:true, branch_slots:branchSlots,
+    const researchCandidates = [...latest.values()].filter(row => row.kind === "person" && row.facts.tree_candidate)
+      .map(row => row.publication_id);
+    return {...graph, roots:[all.get(1)], positioned:true, branch_slots:branchSlots, research_candidates:researchCandidates,
       branches:Object.fromEntries(Object.values(branchSlots).map(id => [id,latest.get(id).title]))};
   }
 
@@ -447,6 +449,7 @@ globalThis.pedigree = (() => {
         <button class="quiet-button" type="button" data-return hidden>Vissza a teljes fához</button>
       </div>
       <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
+      ${graph.research_candidates?.length ? `<details class="ped-candidates" open><summary>Új kutatott személyjelöltek <span>${graph.research_candidates.length}</span></summary><p>A jelöltsáv a legyezős és a vertikális nézethez is tartozik. A szereplés itt nem jelent automatikusan bizonyított felmenői kapcsolatot; a rokonság bizonyítékszintje az adatlapokon olvasható.</p><div></div></details>` : ""}
       <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
         `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
@@ -546,6 +549,17 @@ globalThis.pedigree = (() => {
       q('[data-scale="1"]').disabled = zoom >= 3;
     }
 
+    function refreshCandidates() {
+      const panel = q(".ped-candidates");
+      if (!panel) return;
+      const candidates = graph.research_candidates.filter(id => graph.people[id] && (!branch || graph.people[id].branch === branch));
+      panel.querySelector("summary span").textContent = candidates.length;
+      panel.querySelector("div").innerHTML = candidates.length ? candidates.map(id => {
+        const entry = graph.people[id];
+        return `<button type="button" class="ped-candidate" data-candidate="${escape(id)}"><span aria-hidden="true">◇</span> ${escape(entry.name)}<small>${escape(graph.branches[entry.branch] || "Családtörténeti jelölt")}</small></button>`;
+      }).join("") : "<p>Nincs új jelölt a kiválasztott családi ágon.</p>";
+    }
+
     function refresh(id = 1) {
       closeCard();
       touched = null;
@@ -565,6 +579,7 @@ globalThis.pedigree = (() => {
           `<li><button type="button" class="ped-text-link" data-slot="${row.index}">${row.generation ? row.index+" · " : ""}${escape(g ? label(graph,row) : titleFor(graph,row))}</button></li>`).join("")}</ul></section>`;
       }).join("");
       if (!graph.outline) q(".ped-progress > div").innerHTML = progress(metrics(current,graph),other);
+      refreshCandidates();
       const legend = q(".ped-branches");
       if (legend) legend.hidden = !current.some(row => row.branch);
       setActive(current.some(row => row.index === Number(id)) ? id : 1);
@@ -575,6 +590,14 @@ globalThis.pedigree = (() => {
     node.addEventListener("click",event => {
       const button = event.target.closest("button,a");
       if (!button) return;
+      if (button.dataset.candidate) {
+        event.preventDefault();
+        closeCard();
+        const entry = graph.people[button.dataset.candidate];
+        for (const element of canvas.querySelectorAll("[data-slot]")) element.classList.remove("is-selected");
+        person.innerHTML = '<p class="subtext">◇ Új kutatott személyjelölt · nem automatikus felmenő</p>' + details(graph,entry,null,refs);
+        return;
+      }
       if (button.dataset.slot) {
         event.preventDefault();
         if (!pointerMoved) {

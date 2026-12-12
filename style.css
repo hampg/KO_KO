@@ -767,3 +767,17 @@ meter::-moz-meter-bar { background: var(--control) }
   .finding-evidence-grid { grid-template-columns: minmax(0,1fr); }
   .finding-work dl > div { grid-template-columns: minmax(0,1fr); gap: .3rem; }
 }
+
+/* XIV · Új jelöltek elkülönített, mindkét fanézetben látható sávja. */
+.ped-candidates { margin: 12px 0 18px; border-block: 1px solid var(--line); padding: 8px 0 12px; }
+.ped-candidates summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 650; }
+.ped-candidates summary span { display: inline-block; min-width: 1.6em; text-align: center; }
+.ped-candidates > p { max-width: 72ch; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.ped-candidates > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ped-candidate { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-height: 44px; max-width: 100%;
+  padding: 8px 10px; border: 1px dashed var(--control); border-radius: 3px; background: var(--surface); color: var(--ink); text-align: start; }
+.ped-candidate small { flex-basis: 100%; padding-left: 16px; color: var(--muted); font-size: .76rem; }
+.ped-candidate:hover { background: var(--selected); }
+.ped-candidate:focus-visible, .ped-candidates summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.atlas-task-list { display: grid; gap: 16px; margin-top: 22px; }
+.atlas-task-list .record { max-width: 76ch; }
