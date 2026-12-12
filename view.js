@@ -239,7 +239,6 @@ function atlasDocuments(id = "") {
 }
 
 function atlasHome() {
-  const story = records.find(row => row.kind === "finding" && row.title === "Öt diploma és egy szegedi szakdolgozat");
   const latest = records.filter(row => row.kind === "journal" && roundNumber(row) > 0)
     .sort((a,b) => roundNumber(b) - roundNumber(a) || (b.facts.date || "").localeCompare(a.facts.date || ""))[0];
   const latestRound = latest ? roundNumber(latest) : 0;
@@ -258,21 +257,11 @@ function atlasHome() {
       [hypothesisCount,"Nyitott hipotézis"],[researchRoundCount,"Kutatási kör"]].map(([number,label]) =>
       '<div><dt>' + esc(label) + '</dt><dd>' + number + '</dd></div>').join("") + '</dl>' +
     '<p class="atlas-stats-note">A jelölt külön kutatott személy, nem automatikusan bizonyított felmenő vagy családfai kapcsolat.</p></section>';
-  const ilona = byId.get("pub-efc0323707bfd77a15c75d89");
-  const feature = story ? '<section class="atlas-story atlas-feature-story"><header><div><p class="atlas-kicker">Egy családi történet nyomában</p>' +
-    '<h2>' + esc(story.title) + '</h2></div>' + atlasLink(hrefRecord(story),"A történet és forrásai") +
-    '</header><p>Amirás Ilona életrajza szerint a jegyző családjában mind az öt gyermek diplomát szerzett. ' +
-    'A Szegedi Tanárképző Főiskola katalógusában Ilona 1934-es szakdolgozata is fellelhető: ' +
-    'Tisza István parlamenti munkásságát és háborús szereplését vizsgálta.</p>' +
-    '<p>A dolgozat katalógusnyoma több mint bibliográfiai adat: arra is rákérdezhetünk, mit jelentett ebben a családban a tanulás, ' +
-    'és milyen emlékek maradtak fenn a testvérekről.</p><div class="atlas-actions">' +
-    (ilona ? atlasLink(hrefRecord(ilona),"Amirás Ilona élete") : '') +
-    atlasLink("#kozremukodes","Van családi emléked erről?") + '</div></section>' : "";
   return '<section class="atlas-hero"><div class="atlas-hero-copy"><p class="atlas-kicker">Kovács · Amirás · Koncsag · Kőszegi</p>' +
     '<h1>Családi atlasz</h1><p>A felmenőink, életük helyszínei és az iratok, amelyekből a történetük kirajzolódik.</p>' +
     '<div class="atlas-actions">' + atlasLink("#csaladfa","Családfa megnyitása","atlas-primary") +
     atlasLink("#helyek","Helyek a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
-    stats + latestFeature + atlasBranchNavigation() + feature +
+    stats + latestFeature + atlasBranchNavigation() +
     '<section class="atlas-home-bottom"><div><h2>Nevek, helyek, iratok</h2>' +
     '<p>A családfától eljuthatsz egy ismerős névhez, a térképről egy település történeteihez, a régi iratoktól pedig a bennük szereplő emberekhez.</p>' +
     atlasLink("#muhely","Hogyan olvassuk a forrásokat?") + '</div><div><h2>Mit őriz a család?</h2>' +
