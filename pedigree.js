@@ -185,6 +185,8 @@ globalThis.pedigree = (() => {
         basis:reported ? "imported" : undefined,layoutOnly:!reported});
     }
     const researchCandidates = [...latest.values()].filter(row => row.kind === "person" && row.facts.tree_candidate)
+      .sort((a,b) => (b.facts.candidate_since || 0) - (a.facts.candidate_since || 0) ||
+        a.title.localeCompare(b.title,"hu"))
       .map(row => row.publication_id);
     return {...graph, roots:[all.get(1)], positioned:true, branch_slots:branchSlots, research_candidates:researchCandidates,
       branches:Object.fromEntries(Object.values(branchSlots).map(id => [id,latest.get(id).title]))};
