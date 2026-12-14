@@ -209,6 +209,7 @@ function atlasDocumentCard(row) {
   const variants = imagesFor(row);
   const crops = variants.filter(variant => variant.media.representation === "crop");
   const previews = crops.length ? crops : variants.slice(0,1);
+  const hasReading = refsOf(row,"observation").length > 0;
   const year = row.facts.date?.slice(0,4);
   const published = source?.title || recordKinds[row.kind];
   return '<article class="atlas-doc"><a class="atlas-paper' +
@@ -219,23 +220,38 @@ function atlasDocumentCard(row) {
       '<span>' + esc(place?.title || row.facts.repository || recordKinds[row.kind]) + '</span><strong>' +
       esc(year || published) + '</strong>' + (year ? '<span>' + esc(published) + '</span>' : '')) +
     '</a><div class="atlas-doc-body"><p class="atlas-meta">' + esc(factLabels[row.facts.verification]) +
+    (hasReading ? '<span class="atlas-reading-badge">Olvasattal</span>' : '') +
     '</p><h3><a href="' + esc(hrefRecord(row)) + '">' + esc(row.title) + '</a></h3><p>' +
     esc(row.text.split("\n\n")[0]) + '</p><p class="atlas-meta">' + esc(row.facts.locator) + '</p></div></article>';
 }
 
 function atlasDocuments(id = "") {
   const categories = [
-    ["mind","Mind",""],["oldalkep","Oldalképen ellenőrzött","facsimile"],["ocr","Gépi olvasat","ocr"],
-    ["kivonat","Kivonat és mutató","excerpt"],
+    ["mind","Mind",""],["olvasmany","Olvasmányok","reading"],["oldalkep","Oldalképen ellenőrzött","facsimile"],
+    ["ocr","Gépi olvasat","ocr"],["kivonat","Kivonat és mutató","excerpt"],
   ];
   const selected = categories.find(item => item[0] === id) || categories[0];
-  const docs = [...documentRecords].sort((a,b) => Number(b.facts.verification==="facsimile") -
+  const docs = [...documentRecords].sort((a,b) => Number(b.facts.featured_reading) -
+    Number(a.facts.featured_reading) || Number(b.facts.verification==="facsimile") -
     Number(a.facts.verification==="facsimile") || inResearchOrder(a,b))
-    .filter(row => !selected[2] || row.facts.verification === selected[2]);
-  return atlasHead("Dokumentumtár","Újságoldalak, névsorok és levéltári mutatók a pontos lelőhellyel.",atlasLink("#forrasok","Forrásjegyzék")) +
+    .filter(row => selected[2] === "reading" ? refsOf(row,"observation").length > 0 :
+      !selected[2] || row.facts.verification === selected[2]);
+  return atlasHead("Dokumentumtár","Válassz egy régi újságot vagy családi iratot: az oldalkép mellett az átirat és a történet is olvasható.",atlasLink("#forrasok","Forrásjegyzék")) +
     '<nav class="atlas-tabs" aria-label="Olvasat módja">' + categories.map(([key,label]) =>
       '<a href="#dokumentumok/' + key + '"' + (key === selected[0] ? ' aria-current="page"' : '') + '>' + label + '</a>').join("") +
     '</nav><div class="atlas-doc-grid">' + docs.map(atlasDocumentCard).join("") + '</div>';
+}
+
+function atlasReadingFeature() {
+  const row = documentRecords.find(item => item.facts.featured_reading);
+  if (!row) return "";
+  const image = imagesFor(row)[0];
+  return '<section class="atlas-reading-feature" aria-label="Kiemelt családi olvasmány">' +
+    (image ? '<a class="atlas-reading-feature-image" href="' + esc(hrefRecord(row)) + '" tabindex="-1" aria-hidden="true">' +
+      '<img src="' + esc(safePath(image.media.thumb)) + '" alt="" loading="lazy"></a>' : '') +
+    '<div><p class="atlas-kicker">Családi olvasmány · teljes átirattal</p><h2><a href="' + esc(hrefRecord(row)) + '">' +
+    esc(row.title) + '</a></h2><p>' + esc(row.facts.featured_summary || row.text.split("\n\n")[0]) + '</p>' +
+    atlasLink(hrefRecord(row),"Olvasás megkezdése","atlas-primary") + '</div></section>';
 }
 
 function atlasHome() {
@@ -261,7 +277,7 @@ function atlasHome() {
     '<h1>Családi atlasz</h1><p>A felmenőink, életük helyszínei és az iratok, amelyekből a történetük kirajzolódik.</p>' +
     '<div class="atlas-actions">' + atlasLink("#csaladfa","Családfa megnyitása","atlas-primary") +
     atlasLink("#helyek","Helyek a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
-    stats + latestFeature + atlasBranchNavigation() +
+    stats + atlasReadingFeature() + latestFeature + atlasBranchNavigation() +
     '<section class="atlas-home-bottom"><div><h2>Nevek, helyek, iratok</h2>' +
     '<p>A családfától eljuthatsz egy ismerős névhez, a térképről egy település történeteihez, a régi iratoktól pedig a bennük szereplő emberekhez.</p>' +
     atlasLink("#muhely","Hogyan olvassuk a forrásokat?") + '</div><div><h2>Mit őriz a család?</h2>' +
@@ -493,15 +509,27 @@ const outcomeLabels = {no_match:"Eredménytelen keresés", access_blocked:"Hozz�
   found:"Találat", correction:"Helyesbítés"};
 
 function documentPage(row) {
-  return atlasHead(row.title,[historicalDate(row.facts.date),row.facts.repository,row.facts.locator]
-      .filter(Boolean).join(" · "),atlasLink("#dokumentumok","Dokumentumtár")) + documentImageMarkup(imagesFor(row)) +
-    '<p>' + originalLink(row,"Az eredeti megnyitása az intézmény oldalán") + '</p><section class="panel">' +
-    '<h2>A dokumentum jelentősége</h2>' + paragraphs(row) +
-    (row.facts.uncertainty ? '<p class="subtext">' + esc(row.facts.uncertainty) + '</p>' : '') + '</section>' +
-    refsOf(row,"observation").map(obs => '<section class="panel atlas-document-reading"><h2>Forrásolvasat</h2><p class="subtext">' +
+  const variants = imagesFor(row);
+  const readings = refsOf(row,"observation");
+  const reading = readings.length ? '<article class="atlas-reading-text" aria-label="Olvasmányos szöveg">' +
+    '<header class="atlas-reading-text-head"><div><p class="atlas-kicker">Olvasmány</p><h2>' +
+    (readings.some(obs => obs.facts.text_kind === "verbatim") ? "Az eredeti szöveg átirata" : "Forrásolvasat") +
+    '</h2></div><div class="atlas-reading-size" role="group" aria-label="Szövegméret">' +
+    '<button class="quiet-button" type="button" data-reading-size="-1" aria-label="Szöveg kicsinyítése">A−</button>' +
+    '<output aria-live="polite">100%</output><button class="quiet-button" type="button" data-reading-size="1" aria-label="Szöveg nagyítása">A+</button>' +
+    '</div></header>' + readings.map(obs => '<section class="atlas-reading-passage">' +
+      (readings.length > 1 ? '<h3>' + esc(obs.title) + '</h3>' : '') + '<p class="atlas-reading-provenance">' +
       [factLabels[obs.facts.verification],factLabels[obs.facts.text_kind],obs.facts.locator].filter(Boolean).map(esc).join(" · ") +
-      '</p>' + paragraphs(obs) + '</section>').join("") +
-    panelLinks("Forráshivatkozás",refsOf(row,"source")) +
+      '</p>' + paragraphs(obs) + '</section>').join("") + '</article>' : "";
+  const reader = variants.length && readings.length ? '<section class="atlas-reading-room" aria-label="Oldalkép és olvasat">' +
+    '<div class="atlas-reading-facsimile">' + documentImageMarkup(variants) + '</div>' + reading + '</section>' :
+    documentImageMarkup(variants) + reading;
+  return atlasHead(row.title,[historicalDate(row.facts.date),row.facts.repository,row.facts.locator]
+      .filter(Boolean).join(" · "),atlasLink("#dokumentumok","Dokumentumtár")) +
+    '<section class="atlas-document-intro"><p class="atlas-kicker">A dokumentum története</p>' + paragraphs(row) +
+    (row.facts.uncertainty ? '<p class="atlas-document-note">' + esc(row.facts.uncertainty) + '</p>' : '') +
+    (originalLink(row,"Az eredeti megnyitása az intézmény oldalán") ? '<p>' + originalLink(row,"Az eredeti megnyitása az intézmény oldalán") + '</p>' : '') + '</section>' +
+    reader + panelLinks("Forráshivatkozás",refsOf(row,"source")) +
     panelLinks("Kapcsolódó kutatási megállapítások",records.filter(item =>
       item.kind === "finding" && documentsForFinding(item).includes(row))) +
     panelLinks("Kapcsolódó személyek",refsOf(row,"person")) +
@@ -627,6 +655,25 @@ function activateDocumentReader(variants) {
   setView();
 }
 
+function activateReadingRoom() {
+  const room = content.querySelector(".atlas-reading-room");
+  if (!room) return;
+  const text = room.querySelector(".atlas-reading-text");
+  const output = room.querySelector(".atlas-reading-size output");
+  const sizes = [100,112,125];
+  let selected = 0;
+  const setSize = index => {
+    selected = Math.max(0,Math.min(sizes.length - 1,index));
+    text.dataset.readingSize = String(selected);
+    output.textContent = sizes[selected] + "%";
+    room.querySelector('[data-reading-size="-1"]').disabled = selected === 0;
+    room.querySelector('[data-reading-size="1"]').disabled = selected === sizes.length - 1;
+  };
+  room.querySelectorAll("[data-reading-size]").forEach(button =>
+    button.addEventListener("click",() => setSize(selected + Number(button.dataset.readingSize))));
+  setSize(0);
+}
+
 function researchJournal(id, outcome) {
   const journal = routeRows("naplo", ["journal", "correction"]);
   const rounds = journal.filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder)
@@ -713,6 +760,7 @@ function render() {
     }
     if (row.kind === "document") {
       activateDocumentReader(imagesFor(row));
+      activateReadingRoom();
     } else if (row.kind === "person" && richEdition) {
       content.insertAdjacentHTML("beforeend", panelLinks("Kapcsolódó dokumentumok",linked(row,"document")) +
         panelLinks("A személyhez kapcsolódó források",refsOf(row,"source")));

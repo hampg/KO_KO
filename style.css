@@ -781,3 +781,53 @@ meter::-moz-meter-bar { background: var(--control) }
 .ped-candidate:focus-visible, .ped-candidates summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .atlas-task-list { display: grid; gap: 16px; margin-top: 22px; }
 .atlas-task-list .record { max-width: 76ch; }
+
+
+/* Családi olvasószoba: a facsimilé és az átirat együtt olvasható. */
+.atlas-site .atlas-document-intro { max-width: 74ch; margin: 1rem 0 1.6rem; }
+.atlas-site .atlas-document-intro > p:not(.atlas-kicker) { font-size: 1.04rem; line-height: 1.7; }
+.atlas-document-note { padding-left: .9rem; border-left: 3px solid var(--atlas-accent); color: var(--atlas-muted); }
+.atlas-site .atlas-reading-room { display: grid; grid-template-columns: minmax(0,1.12fr) minmax(20rem,.88fr); gap: clamp(1.25rem,3vw,2.75rem); align-items: start; margin: 1.2rem 0 2rem; }
+.atlas-reading-facsimile { min-width: 0; }
+.atlas-reading-room .restored-viewer { margin: 0; padding: 1rem; }
+.atlas-reading-room .restored-scroll { max-height: 72vh; background: var(--soft); }
+.atlas-reading-room .restored-open { font-size: .78rem; line-height: 1.5; }
+.atlas-reading-text { min-width: 0; padding: .2rem 0 1rem; color: var(--atlas-ink); font-family: Georgia,"Times New Roman",serif; }
+.atlas-reading-text-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem 1rem; padding-bottom: .85rem; border-bottom: 1px solid var(--atlas-rule); }
+.atlas-site .atlas-reading-text-head h2 { margin: 0; font: 600 1.6rem/1.25 var(--atlas-type); }
+.atlas-reading-text-head .atlas-kicker { margin: 0 0 .2rem; }
+.atlas-reading-size { display: flex; align-items: center; gap: .4rem; font-family: var(--atlas-type); }
+.atlas-reading-size button { min-width: 44px; min-height: 44px; }
+.atlas-reading-size output { min-width: 3.5rem; text-align: center; font-size: .78rem; color: var(--atlas-muted); }
+.atlas-reading-passage { padding-top: 1rem; }
+.atlas-reading-passage p { max-width: 66ch; font-size: 1.13rem; line-height: 1.82; text-wrap: pretty; }
+.atlas-reading-passage p + p { margin-top: 1.05em; }
+.atlas-reading-passage p:first-of-type::first-letter { font-size: 1.35em; }
+.atlas-reading-text[data-reading-size="1"] .atlas-reading-passage p { font-size: 1.27rem; }
+.atlas-reading-text[data-reading-size="2"] .atlas-reading-passage p { font-size: 1.41rem; }
+.atlas-reading-passage .atlas-reading-provenance { margin: 0 0 1.25rem; color: var(--atlas-muted); font-family: var(--atlas-type); font-size: .78rem; line-height: 1.5; }
+.atlas-reading-badge { display: inline-block; margin-left: .5rem; padding: .08rem .35rem; border: 1px solid var(--atlas-rule); color: var(--atlas-ink); font-size: .72rem; }
+.atlas-site .atlas-reading-feature { display: grid; grid-template-columns: minmax(8rem,12rem) minmax(0,1fr); gap: clamp(1.2rem,3vw,2.4rem); align-items: center; margin: 2.1rem 0; padding: clamp(1.2rem,3vw,2.2rem); background: var(--atlas-ink); color: #f7f3e9; }
+.atlas-reading-feature-image { display: block; box-shadow: 0 10px 28px rgba(0,0,0,.24); transform: rotate(-1deg); }
+.atlas-reading-feature-image img { display: block; width: 100%; height: auto; }
+.atlas-reading-feature h2 { margin: .3rem 0 .6rem; }
+.atlas-site .atlas-reading-feature h2 { font-size: clamp(1.45rem,3vw,2.15rem); }
+.atlas-reading-feature h2 a { color: inherit; text-decoration-color: rgba(255,255,255,.45); }
+.atlas-reading-feature p:not(.atlas-kicker) { max-width: 62ch; line-height: 1.65; }
+.atlas-reading-feature .atlas-kicker { color: #ded6c4; }
+.atlas-reading-feature .atlas-link { color: inherit; border-color: rgba(255,255,255,.6); }
+.atlas-reading-feature .atlas-primary { background: #f7f3e9; color: #242925; }
+@media (max-width: 960px) {
+  .atlas-site .atlas-reading-room { grid-template-columns: minmax(0,1fr); }
+  .atlas-reading-room .restored-scroll { max-height: 68vh; }
+}
+@media (max-width: 640px) {
+  .atlas-site .atlas-reading-feature { grid-template-columns: minmax(0,1fr); }
+  .atlas-reading-feature-image { width: min(48vw,11rem); }
+  .atlas-reading-room .restored-tools { gap: .35rem; }
+  .atlas-reading-room .restored-tools label { flex-basis: 100%; }
+  .atlas-reading-room .restored-tools select { min-height: 44px; }
+  .atlas-reading-passage p { font-size: 1.08rem; line-height: 1.76; }
+  .atlas-reading-text[data-reading-size="1"] .atlas-reading-passage p { font-size: 1.2rem; }
+  .atlas-reading-text[data-reading-size="2"] .atlas-reading-passage p { font-size: 1.32rem; }
+}
