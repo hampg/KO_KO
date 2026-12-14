@@ -297,7 +297,8 @@ function atlasTimeline(id) {
 }
 
 function atlasRounds() {
-  return routeRows("naplo",["journal"]).filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder);
+  return routeRows("naplo",["journal"]).filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder)
+    .filter((row,index,all) => index === 0 || roundNumber(row) !== roundNumber(all[index - 1]));
 }
 
 function atlasWorkshop() {
@@ -628,7 +629,8 @@ function activateDocumentReader(variants) {
 
 function researchJournal(id, outcome) {
   const journal = routeRows("naplo", ["journal", "correction"]);
-  const rounds = journal.filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder);
+  const rounds = journal.filter(row => row.kind === "journal" && roundNumber(row)).sort(inResearchOrder)
+    .filter((row,index,all) => index === 0 || roundNumber(row) !== roundNumber(all[index - 1]));
   const selected = id && rounds.find(row => String(roundNumber(row)) === id);
   const outcomeKey = Object.hasOwn(outcomeLabels,outcome) ? outcome : "";
   const filter = (path, label, active) => '<a href="' + esc(path) + '"' +
