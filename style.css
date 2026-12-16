@@ -477,8 +477,9 @@ meter::-moz-meter-bar { background: var(--control) }
   font-weight: 650;
   letter-spacing: -.025em;
   line-height: 1.15;
+  hyphens: none;
 }
-.atlas-site h1 { font-size: clamp(2.4rem,5.3vw,4.7rem); overflow-wrap: anywhere; }
+.atlas-site h1 { font-size: clamp(2.4rem,5.3vw,4.7rem); overflow-wrap: break-word; }
 .atlas-site h2 { font-size: clamp(1.55rem,2.7vw,2.45rem); }
 .atlas-site h3 { font-size: clamp(1.1rem,1.8vw,1.55rem); }
 .atlas-site .mast { background: var(--atlas-paper); border-color: var(--atlas-rule); }
@@ -544,6 +545,8 @@ meter::-moz-meter-bar { background: var(--control) }
   font-size: clamp(3rem,6.15vw,5.65rem);
   line-height: .99;
   letter-spacing: -.055em;
+  overflow-wrap: normal;
+  text-wrap: balance;
 }
 .atlas-hero p { max-width: 36ch; font-size: 1.06rem; line-height: 1.65; }
 .atlas-hero .atlas-kicker { max-width: none; }
