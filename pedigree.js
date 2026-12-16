@@ -362,12 +362,6 @@ globalThis.pedigree = (() => {
   function fan(graph,list,depth) {
     const spacing = 400 / (Math.max(1,depth) + 2.8);
     const firstRing = spacing * 3.8;
-    const ringLabel = generation => {
-      const inner = 55 + (generation > 1 ? firstRing + (generation-2)*spacing : 0);
-      const outer = inner + (generation === 1 ? firstRing : spacing) - 2;
-      const [x,y] = polar(outer-5,-135);
-      return `<text class="fan-generation" data-generation-label="${generation}" x="${x+5}" y="${y-5}">${escape(generationLabel(generation))}</text>`;
-    };
     const shapes = list.map(row => {
       if (!row.generation) return svgLink(graph,row,`<rect x="425" y="456" width="150" height="35" rx="3"/>
         <text class="fan-root" x="500" y="474">G0 · ${escape(titleFor(graph,row))}</text>`);
@@ -390,10 +384,11 @@ globalThis.pedigree = (() => {
         ${formatted ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
           ${svgLines([formatted])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
     });
-    return `<svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
+    return `<div class="ped-fan"><svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
       <defs><pattern id="ped-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs>
-      ${shapes.slice(1).join("")}${shapes[0] ?? ""}${Array.from({length:depth},(_,index) => ringLabel(index+1)).join("")}
-    </svg>`;
+      ${shapes.slice(1).join("")}${shapes[0] ?? ""}
+    </svg><ol class="fan-generations" aria-label="Generációs szintek">${Array.from({length:depth},(_,index) =>
+      `<li data-generation-label="${index+1}">${escape(generationLabel(index+1))}</li>`).join("")}</ol></div>`;
   }
 
   function labelFits(box, matrix, [inner,outer,start,stop]) {
@@ -421,7 +416,6 @@ globalThis.pedigree = (() => {
       plate.setAttribute("x",500-width/2);
       plate.setAttribute("width",width);
     }
-    for (const label of svg.querySelectorAll(".fan-generation")) label.style.fontSize = (11/baseScale) + "px";
     for (const group of svg.querySelectorAll(".fan-label")) {
       const bounds = group.dataset.bounds.split(",").map(Number);
       const first = group.dataset.generation === "1";
