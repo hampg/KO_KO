@@ -9,15 +9,15 @@ const recordKinds = {
   correction:"Helyesbítések", life_event:"Életúti események", task:"További teendők",
 };
 const factLabels = {
-  supported:"Bizonyítékokkal alátámasztva", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
-  unresolved:"Nyitott kérdés", refuted:"Cáfolt feltevés", reported:"Közölt emlék vagy adat",
-  facsimile:"Oldalkép ellenőrizve", excerpt:"Keresőkivonat", ocr:"Gépi szöveg", original:"Eredeti irat",
-  catalogue:"Intézményi katalógus", pdf_text:"Dokumentumszöveg ellenőrizve", secondary_source:"Másodlagos életrajzi forrás",
+  supported:"Forrásokkal alátámasztott", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
+  unresolved:"Még tisztázatlan", refuted:"Cáfolt feltevés", reported:"Családi közlésből ismert",
+  facsimile:"Az eredeti oldal képén ellenőrizve", excerpt:"Keresőkivonatból ismert", ocr:"Gépi szövegfelismerésből", original:"Eredeti iratban ellenőrizve",
+  catalogue:"Levéltári vagy könyvtári katalógus", pdf_text:"Dokumentumszöveg ellenőrizve", secondary_source:"Másodlagos életrajzi forrás",
   family_report:"Családi közlés", unverified:"Ellenőrzésre vár",
-  researched_historical_person:"Kutatott történeti személyjelölt", speculative_open:"Nyitott, cáfolható hipotézis",
+  researched_historical_person:"Kutatott történeti személyjelölt", speculative_open:"Vizsgálat alatt álló feltevés",
   executed:"Elvégzett munka", planned:"Tervezett munka", interpretation:"Értelmezés", correction:"Helyesbítés",
   parent_child:"Szülő és gyermek", partners:"Társak", siblings:"Testvérek", other:"Egyéb kapcsolat",
-  verbatim:"Betűhű átirat", paraphrase:"Parafrázis", translation:"Fordítás", observation:"Megfigyelés",
+  verbatim:"Betűhű átirat", paraphrase:"Tartalmi összefoglaló", translation:"Fordítás", observation:"Megfigyelés",
 };
 const hrefRecord = row => `#tetel/${encodeURIComponent(row.publication_id)}/${row.version}`;
 

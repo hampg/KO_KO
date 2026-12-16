@@ -36,16 +36,17 @@ function atlasSetup() {
   brand.setAttribute("aria-label","KO_KO · Áttekintés");
   const menu = mast.querySelector("nav");
   menu.innerHTML = [
-    ["#csaladfa","Családfa"], ["#helyek","Térkép"], ["#idovonal","Idővonal"],
-    ["#dokumentumok","Dokumentumtár"], ["#muhely","A kutatás nyomai"],
+    ["#csaladfa","Családfa"], ["#helyek","Helyszínek"], ["#idovonal","Idővonal"],
+    ["#dokumentumok","Iratok és képek"], ["#muhely","Hogyan kutatunk?"],
   ].map(([url,label]) => '<a href="' + url + '">' + label + '</a>').join("") +
-    (participation ? '<a class="atlas-participate" href="#kozremukodes">Családi emlékek és kérdések</a>' : '');
+    (participation ? '<a class="atlas-participate" href="#kozremukodes">Emlék megosztása</a>' : '');
   const footer = document.querySelector("footer");
   footer.insertAdjacentHTML("beforeend",'<nav aria-label="További nézetek">' +
     ['forrasok','naplo','kerdesek','archivum'].map(route =>
       '<a href="#' + route + '">' + esc(nav[route][0]) + '</a>').join("") +
-    '<a href="#modszertan">Módszertan</a><a href="#teendok">További teendők</a></nav>');
-  search.placeholder = "Név, hely vagy forrástétel";
+    '<a href="#modszertan">Hogyan olvassuk a forrásokat?</a><a href="#teendok">A kutatás következő lépései</a></nav>');
+  search.placeholder = "Például: Koncsag Károly vagy Zsögöd";
+  search.form.querySelector("label").textContent = "Keresés név, hely vagy irat szerint";
 }
 
 function atlasFamilyRows() {
@@ -68,7 +69,7 @@ function atlasBranchNavigation() {
     const number = Number(branch.facts.branch_slot);
     const members = atlasFamilyRows().filter(row => row.references.some(item => item.publication_id === branch.publication_id));
     return '<li class="atlas-branch branch-' + number + '"><a href="#csaladfa/ag/' + number + '"><span>' +
-      esc(branch.title) + '</span><span class="atlas-branch-count">' + members.length + ' név</span><span aria-hidden="true">↗</span></a></li>';
+      esc(branch.title) + '</span><span class="atlas-branch-count">' + members.length + ' személy</span><span aria-hidden="true">↗</span></a></li>';
   }).join("") + '</ul>';
 }
 
@@ -88,10 +89,20 @@ function atlasPlaceName(place) {
     ? place.title + " · ma " + place.facts.modern_name : place.title;
 }
 
+function atlasMapFallback(region) {
+  const places = atlasPlaces().filter(place => region === "region" || atlasGroups[region]?.includes(place.title));
+  const links = places.slice(0,6).map(place => {
+    const localRegion = Object.keys(atlasGroups).find(key => atlasGroups[key].includes(place.title)) || "region";
+    return '<li><a href="#helyek/' + localRegion + '/' + esc(place.publication_id) + '">' + esc(place.title) + '</a></li>';
+  }).join("");
+  return '<div class="atlas-map-message"><div><strong data-map-status>A térkép betöltése folyamatban.</strong>' +
+    '<p>Addig is megnyithatod a családi történetekhez kapcsolódó helyszíneket.</p><ul>' + links + '</ul></div></div>';
+}
+
 function atlasMapMarkup(region = "region", home = false, focus = "") {
   return '<figure class="atlas-figure' + (home ? ' atlas-home-map' : '') + '"><div class="atlas-map" data-atlas-map="' +
     esc(region) + '" data-atlas-focus="' + esc(focus) + '" role="region" aria-label="Interaktív családtörténeti térkép">' +
-    '<p class="atlas-map-message">A térkép betöltése folyamatban. A települések a mellettük lévő listából is megnyithatók.</p>' +
+    atlasMapFallback(region) +
     '</div><figcaption><span>Nagyítható és mozgatható · a pontok megnyitják a helyszín történetét</span>' +
     '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">Alaptérkép · OpenFreeMap</a></figcaption></figure>';
 }
@@ -106,7 +117,8 @@ function atlasDestroyMaps() {
 function atlasDrawMaps() {
   if (!globalThis.maplibregl) {
     content.querySelectorAll(".atlas-map-message").forEach(message => {
-      message.textContent = "Az alaptérkép most nem érhető el. A települések listája és a családi adatlapok továbbra is megnyithatók.";
+      message.hidden = false;
+      message.querySelector("[data-map-status]").textContent = "Az alaptérkép most nem érhető el.";
     });
     return;
   }
@@ -115,19 +127,29 @@ function atlasDrawMaps() {
     const focus = container.dataset.atlasFocus;
     const places = atlasPlaces().filter(place => region === "region" || atlasGroups[region]?.includes(place.title));
     if (!places.length) continue;
-    const map = new maplibregl.Map({
-      container,
-      style: "https://tiles.openfreemap.org/styles/positron",
-      center: region === "bihar" ? [21.6,46.84] : region === "pecs" ? [18.24,46.09] : [21.7,46.67],
-      zoom: region === "bihar" ? 9.7 : region === "pecs" ? 11.2 : 5.35,
-      minZoom: 3,
-      maxZoom: 15,
-      cooperativeGestures: true,
-      dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
-      attributionControl: {compact:true},
-    });
+    let map;
+    try {
+      map = new maplibregl.Map({
+        container,
+        style: "https://tiles.openfreemap.org/styles/positron",
+        center: region === "bihar" ? [21.6,46.84] : region === "pecs" ? [18.24,46.09] : [21.7,46.67],
+        zoom: region === "bihar" ? 9.7 : region === "pecs" ? 11.2 : 5.35,
+        minZoom: 3,
+        maxZoom: 15,
+        cooperativeGestures: true,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        attributionControl: {compact:true},
+      });
+    } catch {
+      const message = container.querySelector(".atlas-map-message");
+      if (message) {
+        message.hidden = false;
+        message.querySelector("[data-map-status]").textContent = "Az interaktív térkép ebben a böngészőben nem nyitható meg.";
+      }
+      continue;
+    }
     atlasActiveMaps.push(map);
     map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
     map.touchZoomRotate.disableRotation();
@@ -159,7 +181,10 @@ function atlasDrawMaps() {
     const message = container.querySelector(".atlas-map-message");
     map.once("load",() => { message.hidden = true; });
     map.on("error",() => {
-      if (!map.loaded()) message.textContent = "Az alaptérkép most nem érhető el. A települések listája és a családi adatlapok továbbra is megnyithatók.";
+      if (!map.loaded()) {
+        message.hidden = false;
+        message.querySelector("[data-map-status]").textContent = "Az alaptérkép most nem érhető el.";
+      }
     });
     map.once("idle",() => { container.dataset.mapReady = String(++atlasMapSequence); });
   }
@@ -193,7 +218,7 @@ function atlasPlaceIndex(region, id) {
       panelLinks("Dokumentumok",documents) + panelLinks("Források",sources) +
       atlasLink(hrefRecord(focus),"Helyszíni adatlap") + '</section>';
   }
-  return atlasHead("Helyek a családi atlaszban","A régi és mai településnevek ugyanahhoz a helyhez vezetnek. Válassz pontot a térképen vagy nevet a listából.") +
+  return atlasHead("Helyszínek és életutak","A régi és a mai településnevek ugyanahhoz a helyhez vezetnek. Válassz pontot a térképen vagy nevet a listából: megnézheted, ki és milyen esemény kapcsolódik a helyhez.") +
     '<nav class="atlas-tabs" aria-label="Térképkivágat">' +
     [["region","Áttekintés"],["bihar","Bihar"],["pecs","Pécs környéke"]].map(([key,label]) =>
       '<a href="#helyek/' + key + '"' + (key===selectedRegion ? ' aria-current="page"' : '') + '>' + label + '</a>').join("") +
@@ -220,15 +245,15 @@ function atlasDocumentCard(row) {
       '<span>' + esc(place?.title || row.facts.repository || recordKinds[row.kind]) + '</span><strong>' +
       esc(year || published) + '</strong>' + (year ? '<span>' + esc(published) + '</span>' : '')) +
     '</a><div class="atlas-doc-body"><p class="atlas-meta">' + esc(factLabels[row.facts.verification]) +
-    (hasReading ? '<span class="atlas-reading-badge">Olvasattal</span>' : '') +
+    (hasReading ? '<span class="atlas-reading-badge">Átirat vagy olvasat</span>' : '') +
     '</p><h3><a href="' + esc(hrefRecord(row)) + '">' + esc(row.title) + '</a></h3><p>' +
     esc(row.text.split("\n\n")[0]) + '</p><p class="atlas-meta">' + esc(row.facts.locator) + '</p></div></article>';
 }
 
 function atlasDocuments(id = "") {
   const categories = [
-    ["mind","Mind",""],["olvasmany","Olvasmányok","reading"],["oldalkep","Oldalképen ellenőrzött","facsimile"],
-    ["ocr","Gépi olvasat","ocr"],["kivonat","Kivonat és mutató","excerpt"],
+    ["mind","Mind",""],["olvasmany","Átirattal vagy olvasattal","reading"],["oldalkep","Oldalképen ellenőrzött","facsimile"],
+    ["ocr","Gépi szövegfelismerésből","ocr"],["kivonat","Kivonat és mutató","excerpt"],
   ];
   const selected = categories.find(item => item[0] === id) || categories[0];
   const docs = [...documentRecords].sort((a,b) => Number(b.facts.featured_reading) -
@@ -236,8 +261,8 @@ function atlasDocuments(id = "") {
     Number(a.facts.verification==="facsimile") || inResearchOrder(a,b))
     .filter(row => selected[2] === "reading" ? refsOf(row,"observation").length > 0 :
       !selected[2] || row.facts.verification === selected[2]);
-  return atlasHead("Dokumentumtár","Válassz egy régi újságot vagy családi iratot: az oldalkép mellett az átirat és a történet is olvasható.",atlasLink("#forrasok","Forrásjegyzék")) +
-    '<nav class="atlas-tabs" aria-label="Olvasat módja">' + categories.map(([key,label]) =>
+  return atlasHead("Iratok és képek","Válassz egy iratot. Az olvasóban először az oldalképet és a hozzá kapcsolt szöveget látod; a további történetek külön, összecsukható részben érhetők el.",atlasLink("#forrasok","Források és lelőhelyek")) +
+    '<p class="atlas-collection-status">' + docs.length + ' irat látható ebben a nézetben.</p><nav class="atlas-tabs" aria-label="Iratok szűrése">' + categories.map(([key,label]) =>
       '<a href="#dokumentumok/' + key + '"' + (key === selected[0] ? ' aria-current="page"' : '') + '>' + label + '</a>').join("") +
     '</nav><div class="atlas-doc-grid">' + docs.map(atlasDocumentCard).join("") + '</div>';
 }
@@ -249,9 +274,9 @@ function atlasReadingFeature() {
   return '<section class="atlas-reading-feature" aria-label="Kiemelt családi olvasmány">' +
     (image ? '<a class="atlas-reading-feature-image" href="' + esc(hrefRecord(row)) + '" tabindex="-1" aria-hidden="true">' +
       '<img src="' + esc(safePath(image.media.thumb)) + '" alt="" loading="lazy"></a>' : '') +
-    '<div><p class="atlas-kicker">Családi olvasmány · teljes átirattal</p><h2><a href="' + esc(hrefRecord(row)) + '">' +
+    '<div><p class="atlas-kicker">Kiemelt életút · teljes átirattal</p><h2><a href="' + esc(hrefRecord(row)) + '">' +
     esc(row.title) + '</a></h2><p>' + esc(row.facts.featured_summary || row.text.split("\n\n")[0]) + '</p>' +
-    atlasLink(hrefRecord(row),"Olvasás megkezdése","atlas-primary") + '</div></section>';
+    atlasLink(hrefRecord(row),"Az életút elolvasása","atlas-primary") + '</div></section>';
 }
 
 function atlasHome() {
@@ -260,28 +285,30 @@ function atlasHome() {
   const latestRound = latest ? roundNumber(latest) : 0;
   const latestFeature = latest ? '<section class="atlas-story atlas-latest-story"><header><div>' +
     '<p class="atlas-kicker">Legfrissebb eredmények · ' + esc(historicalDate(latest.facts.date)) + '</p><h2>' + esc(latest.title) +
-    '</h2></div>' + atlasLink("#naplo/" + latestRound,"A " + latestRound + ". kör és bizonyítékai") + '</header>' + paragraphs(latest) +
-    '<div class="atlas-actions">' + atlasLink("#eredmenyek","Összes megállapítás") +
-    atlasLink("#kerdesek","Nyitott hipotézisek és kérdések") + '</div></section>' : "";
+    '</h2></div>' + atlasLink("#naplo/" + latestRound,"A kutatás részletei és forrásai") + '</header>' + paragraphs(latest) +
+    '<div class="atlas-actions">' + atlasLink("#eredmenyek","Kutatási eredmények") +
+    atlasLink("#kerdesek","Ami még bizonytalan") + '</div></section>' : "";
   const people = atlasFamilyRows();
   const ancestorCount = people.filter(row => row.facts.pedigree_slot !== undefined).length;
   const candidateCount = people.length - ancestorCount;
   const hypothesisCount = records.filter(row => row.kind === "hypothesis" && !["supported","refuted"].includes(row.facts.certainty)).length;
   const researchRoundCount = Math.max(0,...records.map(roundNumber));
   const stats = '<section aria-labelledby="atlas-progress-title"><h2 id="atlas-progress-title" class="sr-only">A kutatás jelenlegi mérőszámai</h2>' +
-    '<dl class="atlas-stats">' + [[ancestorCount,"Azonosított felmenő"],[candidateCount,"Kutatott személyjelölt"],
-      [hypothesisCount,"Nyitott hipotézis"],[researchRoundCount,"Kutatási kör"]].map(([number,label]) =>
+    '<dl class="atlas-stats">' + [[ancestorCount,"Felmenő a családfán"],[candidateCount,"Kutatott személy"],
+      [hypothesisCount,"Nyitott feltevés"],[researchRoundCount,"Kutatási kör"]].map(([number,label]) =>
       '<div><dt>' + esc(label) + '</dt><dd>' + number + '</dd></div>').join("") + '</dl>' +
-    '<p class="atlas-stats-note">A jelölt külön kutatott személy, nem automatikusan bizonyított felmenő vagy családfai kapcsolat.</p></section>';
+    '<p class="atlas-stats-note">A számok a kutatás jelenlegi állását mutatják. Egy kutatott név még nem jelent bizonyított felmenőt.</p></section>';
   return '<section class="atlas-hero"><div class="atlas-hero-copy"><p class="atlas-kicker">Kovács · Amirás · Koncsag · Kőszegi</p>' +
-    '<h1>Családi atlasz</h1><p>A felmenőink, életük helyszínei és az iratok, amelyekből a történetük kirajzolódik.</p>' +
+    '<h1>Családi atlasz</h1><p>Kövesd végig felmenőink életútját családi emlékek és korabeli iratok alapján, nemzedékről nemzedékre.</p>' +
     '<div class="atlas-actions">' + atlasLink("#csaladfa","Családfa megnyitása","atlas-primary") +
-    atlasLink("#helyek","Helyek a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
-    stats + atlasReadingFeature() + latestFeature + atlasBranchNavigation() +
-    '<section class="atlas-home-bottom"><div><h2>Nevek, helyek, iratok</h2>' +
-    '<p>A családfától eljuthatsz egy ismerős névhez, a térképről egy település történeteihez, a régi iratoktól pedig a bennük szereplő emberekhez.</p>' +
-    atlasLink("#muhely","Hogyan olvassuk a forrásokat?") + '</div><div><h2>Mit őriz a család?</h2>' +
-    '<p>Ismersz valakit Amirás Ilona testvérei közül? Egy iskolai fénykép, oklevél, levél vagy egy feljegyzett családi történet segíthet megismerni az öt testvér sorsát.</p>' +
+    atlasLink("#helyek","Életutak a térképen") + '</div></div>' + atlasMapMarkup("region",true) + '</section>' +
+    stats + atlasReadingFeature() + latestFeature +
+    '<section class="atlas-branch-section"><h2>Négy családi ág</h2><p>Válassz családnevet, és olvasd el az ághoz kapcsolódó személyek életútját, a kutatott kapcsolatokat és a még nyitott kérdéseket.</p>' +
+    atlasBranchNavigation() + '</section>' +
+    '<section class="atlas-home-bottom"><div><h2>Hogyan kezdj neki?</h2>' +
+    '<p>Ha egy ismerős nevet keresel, kezdd a családfával. Egy település vagy régi irat megnyitásával szintén eljuthatsz a benne szereplő emberekhez.</p>' +
+    atlasLink("#modszertan","Így olvassuk a régi iratokat") + '</div><div><h2>Neked mi maradt meg?</h2>' +
+    '<p>Egy fénykép hátoldalára írt név, egy levél vagy egy jól megjegyzett családi történet is új szálat adhat a kutatáshoz. Különösen Amirás Ilona testvéreinek életútjára vagyunk kíváncsiak.</p>' +
     atlasLink("#kozremukodes","Emlék vagy kérdés megosztása") + '</div></section>';
 }
 
@@ -301,7 +328,7 @@ function atlasTimeline(id) {
       (groups[year] ||= []).push(item);
       return groups;
     },{});
-  return atlasHead("Idővonal","A sajtóban adatolt események és a családilag közölt életadatok időrendben.") +
+  return atlasHead("Idővonal","Születések, házasságok, halálozások és sajtóban megjelent események időrendben. Egy név megnyitásával tovább olvashatod a mögöttes történetet.") +
     '<nav class="atlas-tabs" aria-label="Idővonal szűrése">' + [["mind","Minden esemény"],["sajto","Sajtó"],["eletut","Életadatok"]]
       .map(([key,label]) => '<a href="#idovonal/' + key + '"' + (key===filter ? ' aria-current="page"' : '') + '>' + label + '</a>').join("") +
     '</nav><div class="atlas-timeline">' + Object.entries(years).map(([year,items]) =>
@@ -318,7 +345,7 @@ function atlasRounds() {
 }
 
 function atlasWorkshop() {
-  return atlasHead("A kutatás nyomai","Megmutatjuk, milyen iratokból és családi emlékekből álltak össze a történetek, és hol vannak még bizonytalan pontok.") +
+  return atlasHead("Hogyan kutatunk?","Nyomon követheted, milyen családi emlékekből és iratokból állnak össze az életutak, mely adatokat ellenőriztük, és mi maradt még bizonytalan.") +
     '<div class="atlas-workshop-links">' +
       atlasLink("#eredmenyek","Megállapítások és helyesbítések") + atlasLink("#kerdesek","Nyitott kérdések") +
       atlasLink("#forrasok","Forrásjegyzék") + atlasLink("#modszertan","Módszertan") + atlasLink("#teendok","További teendők") + '</div>' +
@@ -337,10 +364,10 @@ function atlasTasks() {
 }
 
 function atlasNameIndex() {
-  const title = "Felmenők névjegyzéke";
-  return atlasHead(title,"Az adatlapokról elérhetők a közölt életadatok, a családi kapcsolatok és a kutatási nyomok.",
+  const title = "Nevek a családban és a kutatásban";
+  return atlasHead(title,"Keress rá egy ismerős névre. Az adatlapokon az életadatokat, a családi kapcsolatokat és azt is jelöljük, ha valakinek a rokonsága még nem bizonyított.",
     atlasLink("#csaladfa","Vissza a családfához")) +
-    '<label for="atlas-person-search">Szűrés név szerint</label><input id="atlas-person-search" type="search">' +
+    '<label for="atlas-person-search">Kezdd el beírni a nevet</label><input id="atlas-person-search" type="search" placeholder="Például: Amirás">' +
     '<div class="atlas-name-index">' + atlasFamilyRows().map(row => '<article data-atlas-name="' + esc(normalized(row.title)) +
       '"><p class="atlas-meta">' + (row.facts.pedigree_slot ?
         Math.floor(Math.log2(row.facts.pedigree_slot)) + '. felmenői nemzedék' : 'Kutatott családtörténeti személy') + '</p>' +
@@ -370,7 +397,7 @@ function atlasPerson(row, person) {
     (status ? '<p>' + esc(status) + ' · ' + esc(provenance) + '</p>' : '') +
     '<div class="atlas-actions">' +
     (row.facts.pedigree_slot ? atlasLink("#csaladfa/" + row.publication_id,"Helye a családfán","atlas-primary") : '') +
-    atlasLink("#csaladfa/nevjegyzek","Felmenők névjegyzéke") + '</div></header>' +
+    atlasLink("#csaladfa/nevjegyzek","Összes név") + '</div></header>' +
     (events.length ? '<section class="atlas-life-section"><h2>Életút</h2><ol class="atlas-life">' + events.map(event => {
       const place = refsOf(event,"place")[0];
       return '<li><strong>' + esc(event.facts.date ? historicalDate(event.facts.date) : event.title) +
@@ -492,56 +519,104 @@ function findingEvidenceMarkup(row) {
 
 function findingWorkMarkup(row, expanded = false) {
   if (!row.facts.research_idea) return "";
-  const fields = [["research_idea","Az ötlet"],["research_work","Elvégzett munka"],
-    ["research_difficulty","Nehézség és bizonyítéki határ"],["research_next","Következő cáfolati lépés"]];
-  return '<details class="finding-work"' + (expanded ? ' open' : '') + '><summary><strong>Kutatási műhely</strong>' +
-    '<span>ötlet · munkafolyamat · nehézség · következő lépés</span></summary><dl>' + fields.map(([key,label]) =>
+  const fields = [["research_idea","A kiinduló kérdés"],["research_work","Elvégzett ellenőrzés"],
+    ["research_difficulty","Nehézség és bizonytalanság"],["research_next","A következő ellenőrzés"]];
+  return '<details class="finding-work"' + (expanded ? ' open' : '') + '><summary><strong>A kutatás háttere</strong>' +
+    '<span>kérdés · ellenőrzés · nehézség · következő lépés</span></summary><dl>' + fields.map(([key,label]) =>
       '<div><dt>' + esc(label) + '</dt><dd>' + esc(row.facts[key]) + '</dd></div>').join("") + '</dl></details>';
 }
 
 const findingCard = (row, expanded = false) => card(row) + findingEvidenceMarkup(row) + findingWorkMarkup(row,expanded);
-const findingOverview = () => '<section class="finding-overview"><p>Nemcsak a végkövetkeztetések: a kutatási ötletek, a vizsgált oldalak, a zsákutcák és a következő cáfolati lépések is olvashatók.</p><p>' +
-  records.filter(row => row.kind === "finding" && row.facts.research_idea).length + ' műhelyjegyzet · ' +
+const findingOverview = () => '<section class="finding-overview"><p>A megállapítások mellett bemutatjuk, milyen kérdésből indultunk ki, mely oldalakat néztük át, és hol akadtunk el. Így az is látható, mit tudunk már, és mit kell még ellenőrizni.</p><p>' +
+  records.filter(row => row.kind === "finding" && row.facts.research_idea).length + ' részletes kutatási jegyzet · ' +
   records.filter(row => row.kind === "image" && row.references.some(ref => ref.role === "evidence_for")).length +
-  ' célzott képkivágat · a képek eredeti méretben is megnyithatók</p></section>';
+  ' ellenőrzött képkivágat · a képek eredeti méretben is megnyithatók</p></section>';
 
 const outcomeLabels = {no_match:"Eredménytelen keresés", access_blocked:"Hozzáférési akadály",
   found:"Találat", correction:"Helyesbítés"};
 
+const readerOriginKey = "ko-ko-reader-origin";
+let readerReturnScroll = null;
+const readReaderOrigin = () => {
+  try {
+    const origin = JSON.parse(sessionStorage.getItem(readerOriginKey) || "null");
+    return origin?.hash?.startsWith("#") ? origin : null;
+  } catch { return null; }
+};
+const readerOriginLabel = hash => hash.startsWith("#kereses") ? "Vissza a találatokhoz" :
+  hash.startsWith("#dokumentumok") ? "Vissza az iratokhoz" :
+  hash.startsWith("#csaladfa/nevjegyzek") ? "Vissza a névjegyzékhez" :
+  hash.startsWith("#csaladfa") ? "Vissza a családfához" :
+  hash.startsWith("#helyek") ? "Vissza a helyszínekhez" :
+  hash.startsWith("#eredmenyek") ? "Vissza a megállapításokhoz" : "Vissza a kezdőlapra";
+
+function recordContext(row, bottom = false) {
+  const origin = readReaderOrigin();
+  const fallback = row.kind === "document" ? "#dokumentumok" : "#";
+  const returnHash = origin?.hash || fallback;
+  const returnLabel = origin?.label || (row.kind === "document" ? "Vissza az iratokhoz" : "Vissza a kezdőlapra");
+  const link = '<a href="' + esc(returnHash) + '" data-reader-return>← ' + esc(returnLabel) + '</a>';
+  if (bottom) return '<p class="atlas-reading-return">' + link + '</p>';
+  const collection = row.kind === "document" ? "Iratok és képek" : recordKinds[row.kind];
+  return '<nav class="atlas-reading-context" aria-label="Olvasási útvonal">' + link +
+    '<p>' + esc(collection) + ' <span aria-hidden="true">›</span> <strong aria-current="page">' + esc(row.title) + '</strong></p></nav>';
+}
+
 function documentPage(row) {
   const variants = imagesFor(row);
   const readings = refsOf(row,"observation");
-  const reading = readings.length ? '<article class="atlas-reading-text" aria-label="Olvasmányos szöveg">' +
-    '<header class="atlas-reading-text-head"><div><p class="atlas-kicker">Olvasmány</p><h2>' +
-    (readings.some(obs => obs.facts.text_kind === "verbatim") ? "Az eredeti szöveg átirata" : "Forrásolvasat") +
+  const verbatim = readings.some(obs => obs.facts.text_kind === "verbatim");
+  const reading = readings.length ? '<article class="atlas-reading-text" aria-label="Átirat és magyarázat">' +
+    '<header class="atlas-reading-text-head"><div><p class="atlas-kicker">Átirat és magyarázat</p><h2>' +
+    (verbatim ? "Az eredeti szöveg átirata" : "Az irat tartalma") +
     '</h2></div><div class="atlas-reading-size" role="group" aria-label="Szövegméret">' +
     '<button class="quiet-button" type="button" data-reading-size="-1" aria-label="Szöveg kicsinyítése">A−</button>' +
     '<output aria-live="polite">100%</output><button class="quiet-button" type="button" data-reading-size="1" aria-label="Szöveg nagyítása">A+</button>' +
-    '</div></header>' + readings.map(obs => '<section class="atlas-reading-passage">' +
+    '</div></header><p class="atlas-reading-guide">' + (verbatim ?
+      "A szöveg betűhű átirat. Az oldalképet nagyítva összevetheted az átirattal." :
+      "Az olvasat a családi szempontból fontos részleteket foglalja össze. Ahol rendelkezésre áll, az eredeti szövegrészlet is külön látható.") +
+    '</p>' + readings.map(obs => '<section class="atlas-reading-passage">' +
       (readings.length > 1 ? '<h3>' + esc(obs.title) + '</h3>' : '') + '<p class="atlas-reading-provenance">' +
       [factLabels[obs.facts.verification],factLabels[obs.facts.text_kind],obs.facts.locator].filter(Boolean).map(esc).join(" · ") +
-      '</p>' + paragraphs(obs) + '</section>').join("") + '</article>' : "";
-  const reader = variants.length && readings.length ? '<section class="atlas-reading-room" aria-label="Oldalkép és olvasat">' +
-    '<div class="atlas-reading-facsimile">' + documentImageMarkup(variants) + '</div>' + reading + '</section>' :
-    documentImageMarkup(variants) + reading;
+      '</p>' + (obs.facts.quoted_text ? '<div class="atlas-original-excerpt"><h3>Eredeti szövegrészlet</h3><blockquote>' +
+        esc(obs.facts.quoted_text) + '</blockquote></div>' : '') +
+      '<div class="atlas-reading-answer"><h3>' + (obs.facts.text_kind === "verbatim" ? "Átirat" : "Kutatói összefoglaló") +
+      '</h3>' + paragraphs(obs) + '</div>' +
+      (obs.facts.uncertainty ? '<p class="atlas-document-note"><strong>Olvasási bizonytalanság:</strong> ' +
+        esc(obs.facts.uncertainty) + '</p>' : '') + '</section>').join("") + '</article>' : "";
+  const noReading = '<aside class="atlas-no-reading"><p class="atlas-kicker">Önálló felfedezés</p><h2>Átirat még nem készült</h2>' +
+    (variants.length ? '<p>Ezt az iratot egyelőre az oldalképen fedezheted fel. Nagyítsd fel a képet, vagy nyisd meg teljes képernyőn.</p>' :
+      '<p>Ehhez az irathoz még nem kapcsolódik oldalkép vagy átirat. A lelőhelyet és a kutatási állapotot a bejegyzés adatai mutatják.</p>') + '</aside>';
+  const reader = variants.length ? '<section class="atlas-reading-room" aria-label="Oldalkép, átirat és magyarázat">' +
+    '<div class="atlas-reading-facsimile">' + documentImageMarkup(variants) + '</div>' + (reading || noReading) + '</section>' :
+    (reading || noReading);
+  const relatedSections = [
+    ["Forráshivatkozás",refsOf(row,"source")],
+    ["Kapcsolódó kutatási megállapítások",records.filter(item => item.kind === "finding" && documentsForFinding(item).includes(row))],
+    ["Kapcsolódó személyek",refsOf(row,"person")],
+    ["Kapcsolódó nyitott kérdések",refsOf(row,"question")],
+    ["Ellenőrzési előzmények",refsOf(row,"document")],
+    ["Kutatási helyszínek",refsOf(row,"place")],
+    ["Helyesbítések és utóellenőrzések",linked(row,"correction")],
+  ].filter(([,rows]) => rows.length);
+  const relatedCount = relatedSections.reduce((sum,[,rows]) => sum + rows.length,0);
+  const related = relatedSections.length ? '<details class="atlas-related"><summary><strong>További történetek és kutatási szálak</strong><span>' +
+    relatedCount + ' hivatkozás</span></summary><p class="atlas-related-note">Ezek a hivatkozások további személyekre és iratokra vezetnek. A visszatérési út az eredeti listához vagy találatokhoz megmarad.</p>' +
+    relatedSections.map(([title,rows]) => panelLinks(title,rows)).join("") + '</details>' : "";
   return atlasHead(row.title,[historicalDate(row.facts.date),row.facts.repository,row.facts.locator]
-      .filter(Boolean).join(" · "),atlasLink("#dokumentumok","Dokumentumtár")) +
+      .filter(Boolean).join(" · ")) + reader +
     '<section class="atlas-document-intro"><p class="atlas-kicker">A dokumentum története</p>' + paragraphs(row) +
     (row.facts.uncertainty ? '<p class="atlas-document-note">' + esc(row.facts.uncertainty) + '</p>' : '') +
-    (originalLink(row,"Az eredeti megnyitása az intézmény oldalán") ? '<p>' + originalLink(row,"Az eredeti megnyitása az intézmény oldalán") + '</p>' : '') + '</section>' +
-    reader + panelLinks("Forráshivatkozás",refsOf(row,"source")) +
-    panelLinks("Kapcsolódó kutatási megállapítások",records.filter(item =>
-      item.kind === "finding" && documentsForFinding(item).includes(row))) +
-    panelLinks("Kapcsolódó személyek",refsOf(row,"person")) +
-    panelLinks("Kapcsolódó nyitott kérdések",refsOf(row,"question")) +
-    panelLinks("Ellenőrzési előzmények",refsOf(row,"document")) +
-    panelLinks("Kutatási helyszínek",refsOf(row,"place")) +
-    panelLinks("Helyesbítések és utóellenőrzések",linked(row,"correction"));
+    (originalLink(row,"Az eredeti megnyitása az intézmény oldalán · új lapon") ? '<p>' +
+      originalLink(row,"Az eredeti megnyitása az intézmény oldalán · új lapon") + '</p>' : '') + '</section>' +
+    related + recordContext(row,true);
 }
 
 function documentImageMarkup(variants) {
   if (!variants.length) return "";
   return '<section class="panel restored-viewer" aria-label="Dokumentumolvasó">' +
+    '<header class="atlas-viewer-heading"><p class="atlas-kicker">Oldalkép</p><h2>Fedezd fel az eredeti oldalt</h2>' +
+    '<p>Nagyítsd fel a képet, mozgasd az egérrel vagy érintéssel, és hasonlítsd össze a mellette lévő szöveggel.</p></header>' +
     '<div class="restored-tools"><label for="document-view">Képváltozat</label><select id="document-view">' +
     variants.map((image,index) => '<option value="' + index + '">' + esc(image.title) + '</option>').join("") +
     '</select><button class="quiet-button" type="button" data-zoom="-25" aria-label="Kicsinyítés">−</button>' +
@@ -552,9 +627,9 @@ function documentImageMarkup(variants) {
       variants.map((image,index) => '<li><button type="button" class="quiet-button" data-document-thumb="' +
         index + '" aria-pressed="false"><img src="' + esc(safePath(image.media.thumb)) +
         '" alt="">' + esc(image.title) + '</button></li>').join("") + '</ul>' : "") +
-    '<div class="restored-highlights" aria-label="Jelölt szövegrészek"></div><div class="restored-scroll" tabindex="0" aria-label="Görgethető oldalkép"><div class="restored-canvas"><img class="restored-page" alt=""><div class="restored-marks"></div></div></div>' +
-    '<p class="restored-open"><a data-image-web target="_blank" rel="noopener noreferrer">Webes kép megnyitása</a>' +
-    '<span data-image-original-separator> · </span><a data-image-original target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása</a></p></section>';
+    '<p class="atlas-highlight-guide">A jelölt részletek gombjaival az oldal fontos területeire ugorhatsz.</p><div class="restored-highlights" aria-label="Jelölt szövegrészek"></div><div class="restored-scroll" tabindex="0" aria-label="Görgethető oldalkép"><div class="restored-canvas"><img class="restored-page" alt=""><div class="restored-marks"></div></div></div>' +
+    '<p class="restored-open"><a data-image-web target="_blank" rel="noopener noreferrer">Webes kép megnyitása · új lapon</a>' +
+    '<span data-image-original-separator> · </span><a data-image-original target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása · új lapon</a></p></section>';
 }
 
 function activateDocumentReader(variants) {
@@ -704,7 +779,7 @@ function participationPage(id, version) {
   const belongsToTarget = target && String(target.version) === version;
   const formUrl = participation.facts.url;
   const hasForm = /^(https:\/\/docs\.google\.com\/forms\/d\/e\/[a-zA-Z0-9_-]+\/viewform|https:\/\/forms\.gle\/[a-zA-Z0-9]+)$/.test(formUrl || "");
-  content.innerHTML = (richEdition ? atlasHead(participation.title,"Nem kutatási feladatot kérünk: egy személyes emlék, egy régi kép vagy egy jó kérdés is értékes lehet.") : heading(participation.title)) +
+  content.innerHTML = (richEdition ? atlasHead(participation.title,"Nem kell kutatást végezned. Egy személyes emlék, egy régi kép vagy egy pontos kérdés is segíthet.") : heading(participation.title)) +
     '<section class="panel">' + paragraphs(participation) + '</section>' +
     (belongsToTarget ? '<section class="panel"><h2>Van emléked vagy kérdésed ehhez?</h2><p><strong>' + esc(target.title) +
       '</strong></p><p>Írd meg saját szavaiddal, mit tudsz vagy mire emlékszel. Ha van hozzá fénykép, levél vagy irat, csatold; ha nincs, az emlék önmagában is segíthet. Kérünk, jelezd azt is, hogy az anyagot csak a kutatáshoz adod át, vagy később nyilvánosan is megosztható.</p></section>' : '') +
@@ -728,8 +803,8 @@ function render() {
     const graph = namedTree || outline || pedigree.releaseTree(byId);
     const branch = id === "ag" ? graph.branch_slots?.[version] : undefined;
     content.innerHTML = (richEdition ? atlasHead("Családfa",
-      "A szaggatott összeköttetés és a félig telt kör családilag közölt kapcsolatot jelöl.",
-      atlasLink("#csaladfa/nevjegyzek","Felmenők névjegyzéke")) : heading("Családfa")) + (localResearch || localParentLabels ?
+      "A jelölések megkülönböztetik az eredeti iratokkal igazolt és a családi közlésből ismert kapcsolatokat. Válassz egy nevet az életútjához.",
+      atlasLink("#csaladfa/nevjegyzek","Összes név")) : heading("Családfa")) + (localResearch || localParentLabels ?
       '<p class="subtext">Gazdai névelőnézet. A nevek internetes közlése még elbírálásra vár.</p>' : '') + (outline ?
       '<p>A rajz az anyai kiindulópont első két felmenői nemzedékét mutatja. A kijelölt helyek a családi örökségként átvett családfából ismert kapcsolatokat jelölik.</p>' : '') +
       (namedTree && !richEdition ? '<p>A félig telt kör és a szaggatott vonal családi közlésből ismert kapcsolatot jelöl. A családfa és az adatlapok az ellenőrzött, közölhető adatokat mutatják.</p>' : '') +
@@ -749,10 +824,9 @@ function render() {
     const record = row.kind === "document" ? documentPage(row) : row.kind === "finding" && richEdition ? findingCard(row,true) : namedPerson && richEdition ? atlasPerson(row,namedPerson) : namedPerson
       ? '<article class="record">' + pedigree.details(namedTree, {...namedPerson, url:null}, null,
         {person: person => namedTree.people[person]?.url}) + '</article>' : card(row,image);
-    content.innerHTML = '<p class="record-foot"><a href="#">Áttekintés</a></p>' +
-      record +
+    content.innerHTML = recordContext(row) + record +
       (image ? '<p><a href="' + esc(image) + '" target="_blank" rel="noopener noreferrer">' + kind + ' megnyitása</a></p>' : '') +
-      (originalImage ? '<p><a href="' + esc(originalImage) + '" target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása</a></p>' : '') +
+      (originalImage ? '<p><a href="' + esc(originalImage) + '" target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása · új lapon</a></p>' : '') +
       (row.kind === "person" && !richEdition ? '<p><a href="#csaladfa/' + esc(id) + '">A családfán</a></p>' : '');
     if (participation && ["person", "source", "image", "document", "finding", "question", "branch"].includes(row.kind)) {
       content.insertAdjacentHTML("beforeend", '<p><a href="' + esc(participationLink + "/" + id + "/" + version) +
@@ -786,13 +860,20 @@ function render() {
         '<section class="panel"><h2>A forrásra hivatkozó megállapítások</h2>' + items(findings) + '</section>');
     }
   } else if (route === "kereses") {
-    const query = normalized(search.value.trim());
+    let rawQuery = search.value.trim();
+    if (id) {
+      try { rawQuery = decodeURIComponent(id); } catch { /* Keep the visible search text. */ }
+      search.value = rawQuery;
+    }
+    const query = normalized(rawQuery);
     const matching = query ? records.filter(row => normalized([
       row.title, row.text, ...Object.values(row.facts),
       ...row.references.map(ref => byId.get(ref.publication_id)?.title),
     ].join(" ")).includes(query)) : [];
-    content.innerHTML = heading("Keresés") + (!query ? '<p>Írj be nevet, helyet vagy kifejezést.</p>' :
-      (matching.length ? items(matching) : '<p>Nincs találat.</p>'));
+    content.innerHTML = heading("Keresés") + (!query ? '<p>Írj be egy nevet, települést vagy iratcímet.</p>' :
+      '<p class="atlas-search-context">Keresett kifejezés: <strong>' + esc(rawQuery) + '</strong> · ' + matching.length +
+      ' találat</p>' + (matching.length ? '<p class="atlas-search-help">Egy találat megnyitása után a visszatérési sáv újra ehhez a listához vezet.</p>' + items(matching) :
+        '<p>Erre a kifejezésre nincs találat. Próbálj más névalakot, települést vagy évszámot.</p>'));
   } else if (route === "teendok" && methodology) {
     content.innerHTML = atlasTasks();
   } else if (route === "modszertan" && methodology) {
@@ -842,17 +923,40 @@ function render() {
 }
 search.form.addEventListener("submit", event => {
   event.preventDefault();
-  if (location.hash === "#kereses") render();
-  else location.hash = "kereses";
+  const query = search.value.trim();
+  const next = "kereses" + (query ? "/" + encodeURIComponent(query) : "");
+  if (location.hash.slice(1) === next) render();
+  else location.hash = next;
 });
-document.querySelector("#edition-stamp").textContent = "KO_KO · Legutóbbi frissítés: " +
-  (edition.created_at?.slice(0, 10) || "ismeretlen dátum");
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[href^='#']");
+  if (!link) return;
+  if (link.hasAttribute("data-reader-return")) {
+    readerReturnScroll = readReaderOrigin()?.scroll || 0;
+    try { sessionStorage.removeItem(readerOriginKey); } catch { /* Memory-free fallback. */ }
+    return;
+  }
+  if (link.hash.startsWith("#tetel/")) {
+    if (!location.hash.startsWith("#tetel/")) {
+      try {
+        sessionStorage.setItem(readerOriginKey,JSON.stringify({
+          hash: location.hash || "#", label: readerOriginLabel(location.hash), scroll: window.scrollY,
+        }));
+      } catch { /* Direct links still receive the document-library fallback. */ }
+    }
+  } else {
+    try { sessionStorage.removeItem(readerOriginKey); } catch { /* No persistent state available. */ }
+  }
+});
+document.querySelector("#edition-stamp").textContent = "KO_KO · A kiadás frissítve: " +
+  (edition.created_at ? historicalDate(edition.created_at.slice(0, 10)) : "ismeretlen dátum");
 if (richEdition) {
   atlasSetup();
   atlasBindTheme();
 }
 window.addEventListener("hashchange", () => {
   render();
-  if (richEdition) window.scrollTo(0,0);
+  if (richEdition) window.scrollTo(0,readerReturnScroll || 0);
+  readerReturnScroll = null;
 });
 render();
