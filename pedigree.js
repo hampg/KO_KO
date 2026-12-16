@@ -384,11 +384,10 @@ globalThis.pedigree = (() => {
         ${formatted ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
           ${svgLines([formatted])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
     });
-    return `<div class="ped-fan"><svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
+    return `<svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
       <defs><pattern id="ped-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs>
       ${shapes.slice(1).join("")}${shapes[0] ?? ""}
-    </svg><ol class="fan-generations" aria-label="Generációs szintek">${Array.from({length:depth},(_,index) =>
-      `<li data-generation-label="${index+1}">${escape(generationLabel(index+1))}</li>`).join("")}</ol></div>`;
+    </svg>`;
   }
 
   function labelFits(box, matrix, [inner,outer,start,stop]) {
