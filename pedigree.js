@@ -452,6 +452,7 @@ globalThis.pedigree = (() => {
       </div>
       <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
       ${graph.research_candidates?.length ? `<details class="ped-candidates" open><summary>Új kutatott személyjelöltek <span>${graph.research_candidates.length}</span></summary><p>A jelöltsáv a legyezős és a vertikális nézethez is tartozik. A szereplés itt nem jelent automatikusan bizonyított felmenői kapcsolatot; a rokonság bizonyítékszintje az adatlapokon olvasható.</p><div></div></details>` : ""}
+      <p class="ped-number-guide"><a href="#tetel/pub-6ae7521911afcedd356c35b5ac085734/1">Mit jelent az őshelyszám?</a> <span class="subtext">Az apa helye 2 × n, az anyáé 2 × n + 1.</span></p>
       <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
         `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
