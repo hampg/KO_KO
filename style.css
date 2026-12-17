@@ -769,7 +769,7 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-branch-section > p { max-width: 68ch; color: var(--atlas-muted); margin: .4rem 0 1rem; }
 .atlas-site .restored-search input, .atlas-site .restored-search button { min-height: 44px; }
 .atlas-site .family-mast nav a { min-height: 44px; display: inline-flex; align-items: center; }
-.ped-slot[data-branch-tone] text { fill: var(--branch-ink); }
+.ped-slot:is([data-branch-tone="0"],[data-branch-tone="1"],[data-branch-tone="2"],[data-branch-tone="3"]) text { fill: var(--branch-ink); }
 .atlas-site .atlas-feature-story { max-width: 74ch; }
 @media (max-width: 640px) {
   .atlas-site .atlas-hero { min-height: 0; }

@@ -361,7 +361,7 @@ globalThis.pedigree = (() => {
 
   function fan(graph,list,depth) {
     const spacing = 400 / (Math.max(1,depth) + 2.8);
-    const firstRing = spacing * 3.8;
+    const firstRing = spacing * 3.25;
     const shapes = list.map(row => {
       if (!row.generation) return svgLink(graph,row,`<rect x="425" y="456" width="150" height="35" rx="3"/>
         <text class="fan-root" x="500" y="474">G0 · ${escape(titleFor(graph,row))}</text>`);
@@ -373,16 +373,12 @@ globalThis.pedigree = (() => {
       const angle = (start+stop)/2;
       const [x,y] = polar((inner+outer)/2,angle);
       const rotation = row.generation === 1 ? 0 : angle+90;
-      const name = titleFor(graph,row);
-      const formatted = name && glyph[row.status] + " " + name;
-      const split = splitName(name);
-      if (split.length > 1) {
-        const shorter = split[0].length <= split[1].length ? 0 : 1;
-        split[shorter] = glyph[row.status] + " " + split[shorter];
-      }
+      const rotations = row.generation >= 3 ? [90,angle+90] : [rotation];
+      const name = fanLabelName(graph,row);
+      const split = row.generation === 1 ? splitName(name) : [name];
       return svgLink(graph,row,`<path d="${sector(inner,outer,start,stop)}"/>
-        ${formatted ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
-          ${svgLines([formatted])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
+        ${name ? `<g class="fan-label" visibility="hidden" data-generation="${row.generation}" data-bounds="${[inner,outer,start,stop].join(",")}" data-translation="translate(${x} ${y})" data-rotations="${rotations.join(",")}" transform="translate(${x} ${y}) rotate(${rotation})">
+          ${svgLines([name])}${row.generation === 1 && split.length > 1 ? svgLines(split) : ""}</g>` : ""}`);
     });
     return `<svg class="ped-svg" viewBox="36 12 928 490" aria-label="Legyezőcsaládfa">
       <defs><pattern id="ped-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7"/></pattern></defs>
@@ -405,6 +401,14 @@ globalThis.pedigree = (() => {
     });
   }
 
+  function fanLabelName(graph,row) {
+    const name = titleFor(graph,row).trim();
+    if (!name) return "";
+    const words = name.split(/\s+/);
+    if (row.generation === 1) return words.slice(1).join(" ") || name;
+    return words[0];
+  }
+
   function fitFanLabels(svg, baseScale) {
     if (!baseScale) return;
     const root = svg.querySelector(".fan-root");
@@ -418,20 +422,25 @@ globalThis.pedigree = (() => {
     for (const group of svg.querySelectorAll(".fan-label")) {
       const bounds = group.dataset.bounds.split(",").map(Number);
       const first = group.dataset.generation === "1";
+      const rotations = group.dataset.rotations.split(",").map(Number);
+      const translation = group.dataset.translation;
       for (const text of group.children) text.setAttribute("visibility","hidden");
       group.setAttribute("visibility","hidden");
-      const sizes = first ? [11,10] : [11];
+      const sizes = [11,10];
       for (const size of sizes) {
         group.style.fontSize = (size/baseScale) + "px";
         let placed = false;
         for (const text of group.children) {
           const box = text.getBBox();
-          for (const fraction of first ? [.5,.58,.64,.42] : [.5]) {
+          const attempts = first ? [.5,.58,.64,.42].map(fraction => ({fraction,rotation:0})) : rotations.map(rotation => ({fraction:.5,rotation}));
+          for (const {fraction,rotation} of attempts) {
+            let position = translation;
             if (first) {
               const [inner,outer,start,stop] = bounds;
               const [x,y] = polar(inner + (outer-inner)*fraction,(start+stop)/2);
-              group.setAttribute("transform",`translate(${x} ${y}) rotate(0)`);
+              position = `translate(${x} ${y})`;
             }
+            group.setAttribute("transform",`${position} rotate(${rotation})`);
             if (!labelFits(box,group.transform.baseVal.consolidate().matrix,bounds)) continue;
             text.removeAttribute("visibility");
             group.removeAttribute("visibility");
