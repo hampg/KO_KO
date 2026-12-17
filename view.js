@@ -203,7 +203,9 @@ function atlasPlaceIndex(region, id) {
   let details = "";
   if (focus) {
     const events = linked(focus,"life_event");
-    const findings = refsOf(focus,"finding").length ? refsOf(focus,"finding") : linked(focus,"finding");
+    const linkedFindings = refsOf(focus,"finding").length ? refsOf(focus,"finding") : linked(focus,"finding");
+    const backgrounds = linkedFindings.filter(row => row.facts.background_topic);
+    const findings = linkedFindings.filter(row => !row.facts.background_topic);
     const documents = linked(focus,"document");
     const people = [...new Set([...events.flatMap(event => refsOf(event,"person")),...findings.flatMap(row => refsOf(row,"person"))])];
     const sources = [...new Set([...refsOf(focus,"source"),...documents.flatMap(row => refsOf(row,"source")),...findings.flatMap(row => refsOf(row,"source"))])];
@@ -214,6 +216,8 @@ function atlasPlaceIndex(region, id) {
         const person = refsOf(event,"person")[0];
         return '<li><strong>' + esc(event.title) + '</strong><p>' + esc([event.facts.date ? historicalDate(event.facts.date) : "",person?.title].filter(Boolean).join(" · ")) + '</p></li>';
       }).join("") + '</ul>' : '<p>A helyszínhez kapcsolódó történetek az alábbi hivatkozásokban olvashatók.</p>') + '</section>' +
+      (backgrounds.length ? '<section class="atlas-place-backgrounds"><h2>Háttérolvasmányok a helyszínhez</h2>' +
+        '<div class="atlas-background-list">' + backgrounds.map(atlasBackgroundCard).join("") + '</div></section>' : '') +
       panelLinks("Történetek és megállapítások",findings) +
       panelLinks("Dokumentumok",documents) + panelLinks("Források",sources) +
       atlasLink(hrefRecord(focus),"Helyszíni adatlap") + '</section>';
@@ -334,8 +338,9 @@ function atlasBackgroundPage(row) {
     (row.facts.sections || []).map(section => '<section><h2>' + esc(section.heading) + '</h2>' +
       section.paragraphs.map(text => '<p>' + esc(text) + '</p>').join("") + '</section>').join("") + '</article>' +
     '<aside class="atlas-background-note"><h2>Forráskritikai megjegyzés</h2><p>' + esc(row.facts.source_note) + '</p></aside>' +
-    (people.length ? '<section class="atlas-background-related"><h2>Kapcsolódó családi adatlap</h2><p>A kapcsolat lehetséges, de a diák és a későbbi bányamérnök azonossága még nem bizonyított.</p>' +
-      items(people) + '</section>' : '') + atlasBackgroundSources(row);
+    (people.length ? '<section class="atlas-background-related"><h2>Kapcsolódó családi adatlapok</h2><p>' +
+      esc(row.facts.related_note || "A kapcsolat lehetséges, de a diák és a későbbi bányamérnök azonossága még nem bizonyított.") +
+      '</p>' + items(people) + '</section>' : '') + atlasBackgroundSources(row);
 }
 
 function atlasReadingFeature(dayOffset = 0) {
