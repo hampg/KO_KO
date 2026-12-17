@@ -267,16 +267,27 @@ function atlasDocuments(id = "") {
     '</nav><div class="atlas-doc-grid">' + docs.map(atlasDocumentCard).join("") + '</div>';
 }
 
-function atlasReadingFeature() {
-  const row = documentRecords.find(item => item.facts.featured_reading);
-  if (!row) return "";
+function atlasReadingFeature(dayOffset = 0) {
+  const candidates = [
+    ...documentRecords.filter(row => row.facts.featured_reading),
+    ...records.filter(row => row.kind === "person" && row.text.trim() &&
+      linked(row,"life_event").length > 0 && imagesFor(row).length > 0),
+  ].sort((a,b) => a.publication_id.localeCompare(b.publication_id));
+  if (!candidates.length) return "";
+  const dayIndex = Math.floor(Date.now() / 86400000) + dayOffset;
+  const index = ((dayIndex % candidates.length) + candidates.length) % candidates.length;
+  const row = candidates[index];
+  const person = row.kind === "person";
+  const years = person ? atlasYears(row) : "";
+  const hasReading = !person && refsOf(row,"observation").length > 0;
   const image = imagesFor(row)[0];
-  return '<section class="atlas-reading-feature" aria-label="Kiemelt családi olvasmány">' +
+  return '<section class="atlas-reading-feature" aria-label="Kiemelt személy vagy családi irat">' +
     (image ? '<a class="atlas-reading-feature-image" href="' + esc(hrefRecord(row)) + '" tabindex="-1" aria-hidden="true">' +
       '<img src="' + esc(safePath(image.media.thumb)) + '" alt="" loading="lazy"></a>' : '') +
-    '<div><p class="atlas-kicker">Kiemelt életút · teljes átirattal</p><h2><a href="' + esc(hrefRecord(row)) + '">' +
+    '<div><p class="atlas-kicker">' + (person ? 'Kiemelt személy' + (years ? ' · ' + esc(years) : '') :
+      'Kiemelt életút' + (hasReading ? ' · átirat vagy olvasat' : '')) + '</p><h2><a href="' + esc(hrefRecord(row)) + '">' +
     esc(row.title) + '</a></h2><p>' + esc(row.facts.featured_summary || row.text.split("\n\n")[0]) + '</p>' +
-    atlasLink(hrefRecord(row),"Az életút elolvasása","atlas-primary") + '</div></section>';
+    atlasLink(hrefRecord(row),person ? "A személy adatlapja" : "Az életút elolvasása","atlas-primary") + '</div></section>';
 }
 
 function atlasHome() {

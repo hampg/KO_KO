@@ -6,7 +6,7 @@ globalThis.pedigree = (() => {
   })[char]);
   const statusNames = {
     verified:"Eredeti forrással igazolt", reported:"Közölt, ellenőrzésre vár",
-    hypothesis:"Feltételezett", disputed:"Vitatott", unknown:"Ismeretlen őshely",
+    hypothesis:"Erős kutatási hipotézis", disputed:"Vitatott", unknown:"Ismeretlen őshely",
   };
   const glyph = { verified:"●", reported:"◐", hypothesis:"◇", disputed:"×", unknown:"○" };
   const ordinal = new Intl.NumberFormat("hu");
