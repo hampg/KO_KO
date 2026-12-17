@@ -324,12 +324,17 @@ function atlasBackgroundPage(row) {
   const original = safePath(image?.media?.original);
   const imageSource = image ? refsOf(image,"source")[0] : null;
   const licenseUrl = image?.facts.license_url && /^https:\/\//.test(image.facts.license_url) ? image.facts.license_url : "";
+  const repository = imageSource?.facts.repository || image?.facts.repository || "";
+  const isFamilySearch = repository.includes("FamilySearch");
+  const license = licenseUrl ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(image.facts.license) + '</a>' : esc(image?.facts.license || "");
+  const credit = image?.facts.creator ? ' Fotó: ' + esc(image.facts.creator) + (license ? ', ' + license : '') + '.' : license ? ' ' + license + '.' : "";
+  const sourceLabel = isFamilySearch ? "FamilySearch · eredeti oldal" : "Wikimedia Commons";
+  const originalLabel = isFamilySearch ? "Eredeti méretű anyakönyvi oldal" : "Eredeti méretű fotó";
   const figure = web ? '<figure class="atlas-background-figure"><a href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' +
     '<img src="' + esc(web) + '" alt="' + esc(image.facts.alt || image.title) + '"></a><figcaption><span>' +
-    esc(image.facts.caption || image.text) + ' Fotó: ' + esc(image.facts.creator || "") + ', ' +
-    (licenseUrl ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(image.facts.license) + '</a>' : esc(image.facts.license || "")) +
-    '.</span><span class="atlas-background-figure-links">' + (imageSource ? originalLink(imageSource,"Wikimedia Commons") : "") +
-    (original ? ' · <a href="' + esc(original) + '" target="_blank" rel="noopener noreferrer">Eredeti méretű fotó</a>' : '') +
+    esc(image.facts.caption || image.text) + credit +
+    '</span><span class="atlas-background-figure-links">' + (imageSource ? originalLink(imageSource,sourceLabel) : "") +
+    (original ? ' · <a href="' + esc(original) + '" target="_blank" rel="noopener noreferrer">' + originalLabel + '</a>' : '') +
     '</span></figcaption></figure>' : "";
   const people = refsOf(row,"person");
   return atlasHead(row.title,"",atlasLink("#hatter","Összes háttérolvasmány")) + figure +
