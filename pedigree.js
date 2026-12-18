@@ -405,7 +405,7 @@ globalThis.pedigree = (() => {
     const name = titleFor(graph,row).trim();
     if (!name) return "";
     const words = name.split(/\s+/);
-    if (row.generation === 1) return name;
+    if (row.generation === 1) return "";
     return words[0];
   }
 
