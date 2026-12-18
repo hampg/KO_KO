@@ -373,7 +373,7 @@ globalThis.pedigree = (() => {
       const angle = (start+stop)/2;
       const [x,y] = polar((inner+outer)/2,angle);
       const rotation = row.generation === 1 ? 0 : angle+90;
-      const rotations = row.generation >= 3 ? [90,angle+90] : [rotation];
+      const rotations = row.generation >= 3 ? [angle+90,90] : [rotation];
       const name = fanLabelName(graph,row);
       const split = row.generation === 1 ? splitName(name) : [name];
       return svgLink(graph,row,`<path d="${sector(inner,outer,start,stop)}"/>
