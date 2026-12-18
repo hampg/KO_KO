@@ -326,10 +326,11 @@ function atlasBackgroundPage(row) {
   const licenseUrl = image?.facts.license_url && /^https:\/\//.test(image.facts.license_url) ? image.facts.license_url : "";
   const repository = imageSource?.facts.repository || image?.facts.repository || "";
   const isFamilySearch = repository.includes("FamilySearch");
+  const isMediaDigitar = repository.includes("MediaDigitar");
   const license = licenseUrl ? '<a href="' + esc(licenseUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(image.facts.license) + '</a>' : esc(image?.facts.license || "");
   const credit = image?.facts.creator ? ' Fotó: ' + esc(image.facts.creator) + (license ? ', ' + license : '') + '.' : license ? ' ' + license + '.' : "";
-  const sourceLabel = isFamilySearch ? "FamilySearch · eredeti oldal" : "Wikimedia Commons";
-  const originalLabel = isFamilySearch ? "Eredeti méretű anyakönyvi oldal" : "Eredeti méretű fotó";
+  const sourceLabel = isFamilySearch ? "FamilySearch · eredeti oldal" : isMediaDigitar ? "MediaDigitar · eredeti oldal" : "Wikimedia Commons";
+  const originalLabel = isFamilySearch ? "Eredeti méretű anyakönyvi oldal" : isMediaDigitar ? "Eredeti méretű oldal" : "Eredeti méretű fotó";
   const figure = web ? '<figure class="atlas-background-figure"><a href="' + esc(web) + '" target="_blank" rel="noopener noreferrer">' +
     '<img src="' + esc(web) + '" alt="' + esc(image.facts.alt || image.title) + '"></a><figcaption><span>' +
     esc(image.facts.caption || image.text) + credit +
