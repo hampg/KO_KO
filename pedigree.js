@@ -342,7 +342,8 @@ globalThis.pedigree = (() => {
   }
 
   function svgLink(graph,row,content) {
-    return `<a tabindex="${row.index === 1 ? 0 : -1}" href="#oshely" data-slot="${row.index}" class="ped-slot is-${row.generation ? row.status : "root"}" data-branch="${escape(row.branch)}" data-branch-tone="${branchTone(graph,row.branch)}" aria-label="${escape(label(graph,row))}">${content}</a>`;
+    const withheld = row.generation > 0 && row.id && graph.people[row.id]?.withheld ? " is-withheld" : "";
+    return `<a tabindex="${row.index === 1 ? 0 : -1}" href="#oshely" data-slot="${row.index}" class="ped-slot is-${row.generation ? row.status : "root"}${withheld}" data-branch="${escape(row.branch)}" data-branch-tone="${branchTone(graph,row.branch)}" aria-label="${escape(label(graph,row))}">${content}</a>`;
   }
 
   function splitName(name) {
