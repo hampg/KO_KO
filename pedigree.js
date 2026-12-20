@@ -362,7 +362,7 @@ globalThis.pedigree = (() => {
 
   function fan(graph,list,depth) {
     const spacing = 400 / (Math.max(1,depth) + 2.8);
-    const firstRing = spacing * 3.25;
+    const firstRing = spacing * 2.2;
     const shapes = list.map(row => {
       if (!row.generation) return svgLink(graph,row,`<rect x="425" y="456" width="150" height="35" rx="3"/>
         <text class="fan-root" x="500" y="474">G0 · ${escape(titleFor(graph,row))}</text>`);
