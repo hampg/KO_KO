@@ -260,12 +260,12 @@ function atlasDocuments(id = "") {
     ["ocr","Gépi szövegfelismerésből","ocr"],["kivonat","Kivonat és mutató","excerpt"],
   ];
   const selected = categories.find(item => item[0] === id) || categories[0];
-  const docs = [...documentRecords].sort((a,b) => Number(b.facts.featured_reading) -
-    Number(a.facts.featured_reading) || Number(b.facts.verification==="facsimile") -
-    Number(a.facts.verification==="facsimile") || inResearchOrder(a,b))
+  const docs = [...documentRecords].sort((a,b) => inResearchOrder(b,a) ||
+    Number(b.facts.featured_reading) - Number(a.facts.featured_reading) ||
+    Number(b.facts.verification==="facsimile") - Number(a.facts.verification==="facsimile"))
     .filter(row => selected[2] === "reading" ? refsOf(row,"observation").length > 0 :
       !selected[2] || row.facts.verification === selected[2]);
-  return atlasHead("Iratok és képek","Válassz egy iratot. Az olvasóban először az oldalképet és a hozzá kapcsolt szöveget látod; a további történetek külön, összecsukható részben érhetők el.",atlasLink("#forrasok","Források és lelőhelyek")) +
+  return atlasHead("Iratok és képek","A legfrissebben bekerült iratok és képek vannak elöl. Válassz egy iratot: az olvasóban először az oldalképet és a hozzá kapcsolt szöveget látod; a további történetek külön, összecsukható részben érhetők el.",atlasLink("#forrasok","Források és lelőhelyek")) +
     '<p class="atlas-collection-status">' + docs.length + ' irat látható ebben a nézetben.</p><nav class="atlas-tabs" aria-label="Iratok szűrése">' + categories.map(([key,label]) =>
       '<a href="#dokumentumok/' + key + '"' + (key === selected[0] ? ' aria-current="page"' : '') + '>' + label + '</a>').join("") +
     '</nav><div class="atlas-doc-grid">' + docs.map(atlasDocumentCard).join("") + '</div>';
