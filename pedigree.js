@@ -15,8 +15,7 @@ globalThis.pedigree = (() => {
   const generationNames = ["Kiindulópont","Szülők","Nagyszülők","Dédszülők","Ükszülők","Szépszülők","Ősszülők"];
 
   function generationLabel(generation) {
-    const name = generationNames[generation] || `${generation}. generációs felmenők`;
-    return generation ? `G+${generation} ${name}` : "G0 Kiindulópont";
+    return generationNames[generation] || `${generation}. generációs felmenők`;
   }
 
   function slots(graph, root, depth, branch = "") {
@@ -365,7 +364,7 @@ globalThis.pedigree = (() => {
     const firstRing = spacing * 2.2;
     const shapes = list.map(row => {
       if (!row.generation) return svgLink(graph,row,`<rect x="425" y="456" width="150" height="35" rx="3"/>
-        <text class="fan-root" x="500" y="474">G0 · ${escape(titleFor(graph,row))}</text>`);
+        <text class="fan-root" x="500" y="474">${escape(titleFor(graph,row))}</text>`);
       const begin = place(row.generation,row.index), end = begin + 180/2**row.generation;
       const gap = Math.min(.17,(end-begin)*.1);
       const start = begin + gap, stop = end - gap;
@@ -565,16 +564,18 @@ globalThis.pedigree = (() => {
         <button class="quiet-button" type="button" data-inspect hidden>${graph.outline ? "Ág adatai" : "Adatlap"}</button>
         <button class="quiet-button" type="button" data-return hidden>Vissza a teljes fához</button>
       </div>
-      <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
-      <section class="ped-siblings" aria-label="Testvérek generációnként" hidden></section>
-      ${graph.research_candidates?.length ? `<details class="ped-candidates" open><summary>Új kutatott személyjelöltek <span>${graph.research_candidates.length}</span></summary><p>A jelöltsáv a legyezős és a vertikális nézethez is tartozik. A szereplés itt nem jelent automatikusan bizonyított felmenői kapcsolatot; a rokonság bizonyítékszintje az adatlapokon olvasható.</p><div></div></details>` : ""}
-      <p class="ped-number-guide"><a href="#tetel/pub-6ae7521911afcedd356c35b5ac085734/2">Mit jelent az őshelyszám?</a> <span class="subtext">G0 a kiindulópont, G+1 a szülők. Az apa őshelye 2 × n, az anyáé 2 × n + 1.</span></p>
-      <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
-        `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
         `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
+      <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
+      <section class="ped-siblings" aria-label="Testvérek generációnként" hidden></section>
+      ${graph.research_candidates?.length ? `<details class="ped-candidates"><summary><span>${graph.research_candidates.length}</span> lehetséges rokon</summary><p>Még vizsgáljuk, hogyan kapcsolódhatnak a családhoz. Válassz egy nevet, és nézd meg, mit tudunk róla.</p><div></div></details>` : ""}
+      <p class="ped-number-guide"><a href="#tetel/pub-6ae7521911afcedd356c35b5ac085734/2">Mit jelent az őshelyszám?</a></p>
       <details class="ped-text"${graph.positioned ? " open" : ""}><summary>Felmenők generációnként</summary><div></div></details>
-      </div><aside class="ped-person" aria-label="${graph.outline ? "A kijelölt hely" : "Személyi adatlap"}"></aside></div>
+      </div><div><aside class="ped-person" aria-label="${graph.outline ? "A kijelölt hely" : "Személyi adatlap"}"></aside>
+      <section class="ped-legend"><h3>Mit jelentenek a jelek?</h3>
+        <ul class="ped-key" aria-label="Jelmagyarázat">${Object.entries(statusNames).map(([id,name]) =>
+          `<li class="is-${id}"><span aria-hidden="true">${glyph[id]}</span> ${name}</li>`).join("")}</ul>
+      </section></div></div>
       ${graph.outline ? "" : '<section class="panel ped-progress"><h2>Kutatási adatok</h2><div></div></section>'}`;
     const q = selector => node.querySelector(selector);
     const scroller = q(".ped-scroll"), canvas = q(".ped-geometry"), person = q(".ped-person");
@@ -768,7 +769,7 @@ globalThis.pedigree = (() => {
         closeCard();
         const entry = graph.people[button.dataset.candidate];
         for (const element of canvas.querySelectorAll("[data-slot]")) element.classList.remove("is-selected");
-        person.innerHTML = '<p class="subtext">◇ Új kutatott személyjelölt · nem automatikus felmenő</p>' + details(graph,entry,null,refs) +
+        person.innerHTML = '<p class="subtext">◇ Lehetséges rokon · a kapcsolatot még vizsgáljuk</p>' + details(graph,entry,null,refs) +
           (view === "vertical" && showSiblings ? siblingDetails(graph,{id:entry.id,generation:null}) : "");
         return;
       }
