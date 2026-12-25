@@ -15,7 +15,7 @@ const atlasBounds = {
 };
 const atlasGroups = {
   bihar:["Sarkad","Zsadány","Geszt","Mezőbikács"],
-  pecs:["Pécs","Pécsbányatelep"],
+  pecs:["Pécs","Pécsbányatelep","Vasas"],
 };
 
 function atlasHead(title, summary = "", actions = "") {
@@ -50,7 +50,7 @@ function atlasSetup() {
 }
 
 function atlasFamilyRows() {
-  return records.filter(row => row.kind === "person")
+  return records.filter(row => row.kind === "person" && !row.facts.withheld)
     .sort((a,b) => (a.facts.pedigree_slot ?? Number.MAX_SAFE_INTEGER) -
       (b.facts.pedigree_slot ?? Number.MAX_SAFE_INTEGER));
 }
@@ -223,12 +223,12 @@ function atlasPlaceIndex(region, id) {
     const names = people.slice(0,3).map(person =>
       '<a href="' + esc(hrefRecord(person)) + '">' + esc(person.title) + '</a>');
     summary = '<section class="atlas-place-summary"><h2 tabindex="-1">' + esc(atlasPlaceName(focus)) + '</h2>' +
-      (names.length ? '<p>Itt éltek vagy jártak</p><p>' + names.join(" · ") +
+      (names.length ? '<p>A helyhez kapcsolódó személyek</p><p>' + names.join(" · ") +
         (people.length > names.length ? ' és még ' + (people.length - names.length) + ' másik személy' : '') + '</p>' : '') +
       (focus.text ? paragraphs(focus) : '') +
       '<button class="quiet-button" type="button" data-place-stories>Kapcsolódó történetek és iratok ↓</button></section>';
     details = '<section class="atlas-place-detail" tabindex="-1" aria-label="Kapcsolódó történetek és iratok">' +
-      (people.length > names.length ? panelLinks("Itt éltek vagy itt jártak",people) : '') +
+      (people.length > names.length ? panelLinks("A helyhez kapcsolódó személyek",people) : '') +
       (events.length ? '<section class="panel"><h2>Események</h2><ul class="scan-list">' + events.map(event => {
         const person = refsOf(event,"person")[0];
         return '<li><strong>' + esc(event.title) + '</strong><p>' + esc([event.facts.date ? historicalDate(event.facts.date) : "",person?.title].filter(Boolean).join(" · ")) + '</p></li>';
@@ -429,7 +429,7 @@ function atlasHome() {
     '<div class="atlas-actions">' + atlasLink("#eredmenyek","Kutatási eredmények") +
     atlasLink("#kerdesek","Ami még bizonytalan") + '</div></section>' : "";
   const people = atlasFamilyRows();
-  const ancestorCount = people.filter(row => row.facts.pedigree_slot !== undefined).length;
+  const ancestorCount = people.filter(row => row.facts.pedigree_slot > 1).length;
   const candidateCount = people.length - ancestorCount;
   const hypothesisCount = records.filter(row => row.kind === "hypothesis" && !["supported","refuted"].includes(row.facts.certainty)).length;
   const researchRoundCount = Math.max(0,...records.map(roundNumber));
@@ -645,7 +645,7 @@ function atlasPerson(row, person) {
     esc(refsOf(row,"branch")[0]?.title || "Családfa") + '</p><h1>' + esc(row.title) + '</h1>' +
     (status ? '<p>' + esc(status) + '</p>' : '') +
     '<div class="atlas-actions">' +
-    (row.facts.pedigree_slot ? atlasLink("#csaladfa/" + row.publication_id,"Helye a családfán","atlas-primary") : '') +
+    (row.facts.pedigree_slot && !row.facts.withheld ? atlasLink("#csaladfa/" + row.publication_id,"Helye a családfán","atlas-primary") : '') +
     atlasLink("#csaladfa/nevjegyzek","Összes név") + '</div></header>' +
     (events.length ? '<section class="atlas-life-section"><h2>Életút</h2><ol class="atlas-life">' + events.map(event => {
       const place = refsOf(event,"place")[0];
@@ -656,7 +656,7 @@ function atlasPerson(row, person) {
     }).join("") + '</ol></section>' : '') +
     '<article class="record atlas-person-record">' + pedigree.details(namedTree,
       {...person,url:null,life_dates:[],events:[]},null,{person: id => namedTree.people[id]?.url},
-      {showTitle:false}) + '</article>';
+      {showTitle:false}) + pedigree.siblingDetails(namedTree,person,true) + '</article>';
 }
 
 function atlasBindTheme() {
@@ -750,7 +750,7 @@ function atlasSearch(rawQuery, filter) {
     }
     return title.includes(query) ? 2 : 3;
   };
-  const matching = records.filter(row => normalized([
+  const matching = records.filter(row => !row.facts.withheld && normalized([
     row.title, row.text, ...Object.values(row.facts),
     ...row.references.map(ref => byId.get(ref.publication_id)?.title),
   ].join(" ")).includes(query)).sort((a,b) => priority(a) - priority(b));
@@ -772,7 +772,8 @@ const items = (rows, searchResults = false) => '<ul class="scan-list">' + rows.m
   (searchResults && row.kind === "person" ? esc(personSearchDetails(row)) :
     esc(row.facts.background_topic ? "Háttérolvasmány" : recordKinds[row.kind]) +
     (row.facts.date ? " · " + esc(historicalDate(row.facts.date)) : "")) + '</p></li>').join("") + '</ul>';
-const open = records.filter(pedigree.openQuestion);
+const open = records.filter(pedigree.openQuestion)
+  .sort((a,b) => (a.facts.priority ?? Infinity) - (b.facts.priority ?? Infinity));
 const sources = records.filter(row => row.kind === "source");
 const progress = {
   questions: open.length,
@@ -801,7 +802,7 @@ const originalLink = (row, label) => row.facts.url && /^https?:\/\//i.test(row.f
 const roundNumber = row => row.facts.research_round || 0;
 const inResearchOrder = (a,b) => roundNumber(a) - roundNumber(b) ||
   (a.facts.date || "").localeCompare(b.facts.date || "") || a.title.localeCompare(b.title,"hu");
-const documentsForFinding = row => documentRecords.filter(doc => refsOf(doc,"observation").some(obs =>
+const documentsForFinding = row => documentRecords.filter(doc => refsOf(row,"document").includes(doc) || refsOf(doc,"observation").some(obs =>
   row.references.some(ref => ref.publication_id === obs.publication_id)));
 
 function findingEvidenceMarkup(row) {
@@ -914,8 +915,8 @@ function documentPage(row) {
     '<section class="atlas-document-intro"><p class="atlas-kicker">A dokumentum története</p>' +
     (row.publication_id === sarisapWedding ? '<p><strong>' + esc(weddingIntro) + '</strong></p>' : '') + paragraphs(row) +
     (row.facts.uncertainty ? '<p class="atlas-document-note">' + esc(row.facts.uncertainty) + '</p>' : '') +
-    (originalLink(row,"Az eredeti megnyitása az intézmény oldalán · új lapon") ? '<p>' +
-      originalLink(row,"Az eredeti megnyitása az intézmény oldalán · új lapon") + '</p>' : '') +
+    (row.facts.url ? '<p>' + originalLink(row,row.facts.catalogue_only ?
+      "A levéltár tájékoztatója · új lapon" : "Az eredeti megnyitása az intézmény oldalán · új lapon") + '</p>' : '') +
     (!variants.length && !reading ? '<p class="atlas-document-note">Az eredeti oldal képe és az átirat egyelőre nem érhető el az atlaszban.</p>' : '') +
     '</section>' +
     related + recordContext(row,true);
@@ -1134,8 +1135,8 @@ function render() {
       {person: person => graph.people[person]?.url}, {person: branch ? undefined : id, branch}, progress);
   } else if (route === "tetel") {
     const row = byId.get(id);
-    const previousPlaceLink = id === "pub-aa5cca9c527953eb16226c204ee31076" && version === "1";
-    if (!row || (String(row.version) !== version && !previousPlaceLink)) {
+    // A korábbi hivatkozások a javított adatlapot nyitják meg.
+    if (!row || !/^[1-9]\d*$/.test(version) || Number(version) > row.version) {
       content.innerHTML = heading("Ez a bejegyzés már nem érhető el") + '<p><a href="#">Áttekintés</a></p>';
       return;
     }
@@ -1147,7 +1148,8 @@ function render() {
     const record = row.kind === "document" ? documentPage(row) : background && richEdition ? atlasBackgroundPage(row) : row.kind === "finding" && richEdition ? findingCard(row,true) : namedPerson && richEdition ? atlasPerson(row,namedPerson) : namedPerson
       ? '<article class="record">' + pedigree.details(namedTree, {...namedPerson, url:null}, null,
         {person: person => namedTree.people[person]?.url}) + '</article>' : card(row,image);
-    content.innerHTML = recordContext(row) + record +
+    content.innerHTML = recordContext(row) + (Number(version) < row.version ?
+      '<p class="subtext">Az adatlap frissült. A javított változatot látod.</p>' : '') + record +
       (image ? '<p><a href="' + esc(image) + '" target="_blank" rel="noopener noreferrer">' + kind + ' megnyitása</a></p>' : '') +
       (originalImage ? '<p><a href="' + esc(originalImage) + '" target="_blank" rel="noopener noreferrer">Eredeti méretű kép megnyitása · új lapon</a></p>' : '') +
       (row.kind === "person" && !richEdition ? '<p><a href="#csaladfa/' + esc(id) + '">A családfán</a></p>' : '');
@@ -1229,7 +1231,7 @@ function render() {
   } else if (Object.hasOwn(nav, route)) {
     const [label, kinds] = nav[route];
     const routeRecords = routeRows(route, kinds);
-    const rows = route === "eredmenyek" ? routeRecords.map((row,index) => ({row,index}))
+    const rows = ["eredmenyek","forrasok"].includes(route) ? routeRecords.map((row,index) => ({row,index}))
       .sort((a,b) => roundNumber(b.row) - roundNumber(a.row) || b.index - a.index).map(item => item.row) : routeRecords;
     const originals = route === "dokumentumok" ? (edition.originals || []).filter(row => safePath(row.file)) : [];
     const links = row => '<p class="record-foot">' + atlasLink(hrefRecord(row),

@@ -127,7 +127,8 @@ globalThis.pedigree = (() => {
         .filter(other => other?.kind === kind);
       const distinct = kind => [...new Map(refs(kind).map(other => [other.publication_id,other])).values()];
       const url = other => "#tetel/" + encodeURIComponent(other.publication_id) + "/" + other.version;
-      return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text,
+      return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text, withheld:row.facts.withheld,
+        birthDate:row.facts.birth_date || row.facts.birth,
         names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
         places:distinct("place").map(place => place.title), events:distinct("life_event").map(event => ({
           label:event.title,date:event.facts.date,detail:event.text,
@@ -289,12 +290,15 @@ globalThis.pedigree = (() => {
       const kind = half ? "Féltestvér" : direct.length || shared.size > 1 ? "Testvér" : "Testvérkapcsolat";
       let note = half ? "A közzétett kapcsolat kifejezetten féltestvérként jelöli." :
         shared.size === 1 ? "Egy ismert közös szülő alapján; a másik szülői kapcsolat nem nyilvános, ezért a teljes vagy féltestvéri viszony itt nem eldöntött." :
-        shared.size > 1 ? "Két ismert közös szülő alapján." :
+        shared.size > 1 ? (status === "reported" ? "A családi közlés két közös szülőt nevez meg." : "Két ismert közös szülő alapján.") :
         "Külön közzétett testvérkapcsolat; közös szülői él nem szerepel a nyilvános fában.";
       if (sharedNames.length) note += " Közös szülő" + (sharedNames.length > 1 ? "k" : "") + ": " + sharedNames.join(", ") + ".";
       return {id:other,status:status === "unknown" ? "hypothesis" : status,kind,note,
         url:direct[0]?.url || edges[0]?.url || ""};
-    }).sort((a,b) => graph.people[a.id].name.localeCompare(graph.people[b.id].name,"hu"));
+    }).sort((a,b) => {
+      const first = graph.people[a.id], second = graph.people[b.id];
+      return (first.birthDate || "9999").localeCompare(second.birthDate || "9999") || first.name.localeCompare(second.name,"hu");
+    });
   }
 
   function siblingList(graph, ancestor, items) {
@@ -305,9 +309,15 @@ globalThis.pedigree = (() => {
       </button><p>${escape(item.note)}</p></li>`).join("")}</ul>`;
   }
 
-  function siblingDetails(graph, ancestor) {
+  function siblingDetails(graph, ancestor, profiles = false) {
     const items = siblingsFor(graph,ancestor.id);
-    return items.length ? `<section class="ped-sibling-card"><h3>Testvérek <span>${items.length}</span></h3>${siblingList(graph,ancestor,items)}</section>` : "";
+    if (!items.length) return "";
+    const list = profiles ? `<ul class="ped-sibling-list">${items.map(item => {
+      const person = graph.people[item.id];
+      return `<li><a href="${escape(person.url)}">${escape(person.name)}</a>
+        <small class="is-${item.status}">${glyph[item.status]} ${escape(statusNames[item.status])}</small></li>`;
+    }).join("")}</ul>` : siblingList(graph,ancestor,items);
+    return `<section class="ped-sibling-card"><h3>Testvérek <span>${items.length}</span></h3>${list}</section>`;
   }
 
   function label(graph, row) {
@@ -880,5 +890,5 @@ globalThis.pedigree = (() => {
     }).join("")}</ul>`;
   }
 
-  return {slots,displayedSlots,metrics,mount,progress,releaseTree,positionedTree,branchOutline,details,coverage,openQuestion,generationLabel,siblingsFor,siblingLineage};
+  return {slots,displayedSlots,metrics,mount,progress,releaseTree,positionedTree,branchOutline,details,coverage,openQuestion,generationLabel,siblingsFor,siblingLineage,siblingDetails};
 })();
