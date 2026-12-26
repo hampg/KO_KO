@@ -17,7 +17,7 @@ const factLabels = {
   researched_historical_person:"Kutatott történeti személyjelölt", speculative_open:"Vizsgálat alatt álló feltevés",
   executed:"Elvégzett munka", planned:"Tervezett munka", interpretation:"Értelmezés", correction:"Helyesbítés",
   parent_child:"Szülő és gyermek", partners:"Társak", siblings:"Testvérek", other:"Egyéb kapcsolat",
-  verbatim:"Betűhű átirat", paraphrase:"Tartalmi összefoglaló", translation:"Fordítás", observation:"Megfigyelés",
+  verbatim:"Betűhű átirat", excerpt_transcription:"Részletátirat", paraphrase:"Tartalmi összefoglaló", translation:"Fordítás", observation:"Megfigyelés",
 };
 const hrefRecord = row => `#tetel/${encodeURIComponent(row.publication_id)}/${row.version}`;
 
