@@ -9,6 +9,8 @@ const recordKinds = {
   correction:"Helyesbítések", life_event:"Életúti események", task:"További teendők",
 };
 const factLabels = {
+  local_history_webpage:"Helytörténeti írás", full_pdf_biographical_entry:"Életrajz a nyomtatott kötetben",
+  printed_obituary_image_checked:"A gyászjelentés oldalán ellenőrizve", memorial_webpage:"Sírhely adatlapja",
   supported:"Forrásokkal alátámasztott", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
   unresolved:"Még tisztázatlan", refuted:"Cáfolt feltevés", reported:"Családi közlésből ismert",
   facsimile:"Az eredeti oldal képén ellenőrizve", excerpt:"Keresőkivonatból ismert", ocr:"Gépi szövegfelismerésből", original:"Eredeti iratban ellenőrizve",
@@ -34,7 +36,7 @@ function familyCard(row, byId, imageURL, makeLink = hrefRecord, linkLabel = "Ere
     ${row.text ? `<p class="receipt-text">${esc(row.text).replace(/\n\n/g, '</p><p class="receipt-text">')}</p>` : ""}
     ${f.uncertainty ? `<p class="subtext">${esc(f.uncertainty)}</p>` : ""}
     ${f.information_gain ? `<p>${esc(f.information_gain)}</p>` : ""}
-    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(linkLabel)}</a></p>` : ""}
+    ${safeUrl ? `<p><a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">${esc(f.catalogue_label || (f.catalogue_only ? "Levéltári tájékoztató" : linkLabel))}</a></p>` : ""}
     ${f.prompt ? `<p>${esc(f.prompt)}</p>` : ""}
     ${related.length ? `<p class="links">${related.map(ref => `<a href="${esc(makeLink(ref))}">${esc(ref.title)}</a>`).join("")}</p>` : ""}
     ${row.rights_basis ? `<p class="subtext">${esc(row.rights_basis)}</p>` : ""}

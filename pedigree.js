@@ -130,10 +130,11 @@ globalThis.pedigree = (() => {
       return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text, withheld:row.facts.withheld,
         birthDate:row.facts.birth_date || row.facts.birth,
         names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
-        places:distinct("place").map(place => place.title), events:distinct("life_event").map(event => ({
-          label:event.title,date:event.facts.date,detail:event.text,
+        places:distinct("place").map(place => place.title), events:distinct("life_event").filter(event => !event.facts.superseded_by).map(event => ({
+          label:event.title,date:event.facts.date,detail:[event.text,event.facts.place_note].filter(Boolean).join(" · "),
           place:event.references.map(ref => latest.get(ref.publication_id)).find(item => item?.kind === "place")?.title,
-          status:event.facts.certainty === "supported" && ["original","facsimile"].includes(event.facts.verification) ? "verified" : "reported",
+          status:event.facts.place_status === "uncertain" || event.facts.certainty === "disputed" ? "disputed" :
+            event.facts.certainty === "supported" && ["original","facsimile"].includes(event.facts.verification) ? "verified" : "reported",
           url:url(event),
         })), sources:distinct("source").map(source => ({label:source.title,url:url(source)})),
         questions:distinct("question").filter(openQuestion)
