@@ -337,6 +337,7 @@ label, button, .state-text, .stats dd, .round-meta b, .entry-kind, .return-link 
 .ped-text section { margin-block: 6px 12px }
 .ped-text-link { color: var(--ink); background: transparent; text-align: start; padding: 5px 0; font-weight: 400 }
 .ped-text-link:hover { text-decoration: underline }
+.ped-hypotheses:not([hidden]) { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: 6px; font-size: .88rem }
 .ped-person { min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .ped-person.standalone { max-width: 66ch }
 .ped-person h2 { margin-bottom: 5px }

@@ -720,6 +720,12 @@ function atlasArchive(slot, section) {
     atlasLink("#idovonal/mind/" + slot,"Az ág idővonala") + '</div>' + tabs + (rows.length ? list : empty) + '</section>';
 }
 
+function atlasTreeLink(row, style = "") {
+  if (row.facts.withheld || !(row.facts.pedigree_slot || row.facts.ancestor_candidate)) return "";
+  const label = row.facts.ancestor_candidate ? "Jelölt a legyezőn" : "Helye a családfán";
+  return atlasLink("#csaladfa/" + row.publication_id, label, style);
+}
+
 function atlasNameIndex() {
   const title = "Nevek a családban és a kutatásban";
   return atlasHead(title,"Keress rá egy ismerős névre. Az adatlapokon az életadatokat, a családi kapcsolatokat és azt is jelöljük, ha valakinek a rokonsága még nem bizonyított.",
@@ -727,10 +733,11 @@ function atlasNameIndex() {
     '<label for="atlas-person-search">Kezdd el beírni a nevet</label><input id="atlas-person-search" type="search" placeholder="Például: Amirás">' +
     '<div class="atlas-name-index">' + atlasFamilyRows().map(row => '<article data-atlas-name="' + esc(normalized(row.title)) +
       '"><p class="atlas-meta">' + (row.facts.pedigree_slot ?
-        pedigree.generationLabel(Math.floor(Math.log2(row.facts.pedigree_slot))) : 'Kutatott családtörténeti személy') + '</p>' +
+        pedigree.generationLabel(Math.floor(Math.log2(row.facts.pedigree_slot))) : row.facts.ancestor_candidate ?
+        'Felmenőjelölt' : 'Kutatott családtörténeti személy') + '</p>' +
       '<h2><a href="' + esc(hrefRecord(row)) + '">' + esc(row.title) + '</a></h2>' +
       (atlasYears(row) ? '<p>' + esc(atlasYears(row)) + '</p>' : '') +
-      (row.facts.pedigree_slot ? atlasLink("#csaladfa/" + row.publication_id,"Helye a családfán") : '') +
+      atlasTreeLink(row) +
       '</article>').join("") + '</div>' +
     '<p id="atlas-no-person" role="status" hidden>Nincs találat.</p>';
 }
@@ -761,7 +768,7 @@ function atlasPerson(row, person) {
     esc(refsOf(row,"branch")[0]?.title || "Családfa") + '</p><h1>' + esc(row.title) + '</h1>' +
     (status ? '<p>' + esc(status) + '</p>' : '') +
     '<div class="atlas-actions">' +
-    (row.facts.pedigree_slot && !row.facts.withheld ? atlasLink("#csaladfa/" + row.publication_id,"Helye a családfán","atlas-primary") : '') +
+    atlasTreeLink(row,"atlas-primary") +
     atlasLink("#csaladfa/nevjegyzek","Összes név") + '</div></header>' +
     (events.length ? '<section class="atlas-life-section"><h2>Életút</h2><ol class="atlas-life">' + events.map(event => {
       const place = refsOf(event,"place")[0];

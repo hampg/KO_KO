@@ -70,13 +70,14 @@ globalThis.pedigree = (() => {
 
   function metrics(list, graph) {
     const ancestors = list.filter(row => row.generation > 0);
-    const known = ancestors.filter(row => row.id && !graph.people[row.id]?.withheld);
+    const known = ancestors.filter(row => row.id && !graph.people[row.id]?.withheld &&
+      !["hypothesis","disputed"].includes(row.status));
     const unique = new Set(known.map(row => row.id));
     const reached = Math.max(0,...known.map(row => row.generation));
     let full = 0;
     for (let g=1; g<=reached; g++) {
       const generation = ancestors.filter(row => row.generation === g);
-      if (!generation.length || generation.some(row => !row.id || graph.people[row.id]?.withheld)) break;
+      if (!generation.length || generation.some(row => !known.includes(row))) break;
       full = g;
     }
     const edges = new Map();
@@ -384,7 +385,7 @@ globalThis.pedigree = (() => {
       const angle = (start+stop)/2;
       const [x,y] = polar((inner+outer)/2,angle);
       const rotation = row.generation === 1 ? 0 : angle+90;
-      const rotations = row.generation >= 3 ? [angle+90,90] : [rotation];
+      const rotations = row.generation >= 3 ? [angle+90,90,angle] : [rotation];
       const name = fanLabelName(graph,row);
       const split = row.generation === 1 ? splitName(name) : [name];
       return svgLink(graph,row,`<path d="${sector(inner,outer,start,stop)}"/>
@@ -397,8 +398,7 @@ globalThis.pedigree = (() => {
     </svg>`;
   }
 
-  function labelFits(box, matrix, [inner,outer,start,stop]) {
-    const margin = 2;
+  function labelFits(box, matrix, [inner,outer,start,stop], margin = 2) {
     const corners = [[box.x-margin,box.y-margin],[box.x+box.width+margin,box.y-margin],
       [box.x+box.width+margin,box.y+box.height+margin],[box.x-margin,box.y+box.height+margin]]
       .map(([x,y]) => new DOMPoint(x,y).matrixTransform(matrix))
@@ -420,7 +420,7 @@ globalThis.pedigree = (() => {
     return words[0];
   }
 
-  function fitFanLabels(svg, baseScale) {
+  function fitFanLabels(svg, baseScale, zoom) {
     if (!baseScale) return;
     const root = svg.querySelector(".fan-root");
     if (root) {
@@ -437,7 +437,7 @@ globalThis.pedigree = (() => {
       const translation = group.dataset.translation;
       for (const text of group.children) text.setAttribute("visibility","hidden");
       group.setAttribute("visibility","hidden");
-      const sizes = [11,10];
+      const sizes = zoom > 1 ? [11,10,10/zoom] : [11,10];
       for (const size of sizes) {
         group.style.fontSize = (size/baseScale) + "px";
         let placed = false;
@@ -452,7 +452,8 @@ globalThis.pedigree = (() => {
               position = `translate(${x} ${y})`;
             }
             group.setAttribute("transform",`${position} rotate(${rotation})`);
-            if (!labelFits(box,group.transform.baseVal.consolidate().matrix,bounds)) continue;
+            const margin = size < 10 ? 1/zoom : 2;
+            if (!labelFits(box,group.transform.baseVal.consolidate().matrix,bounds,margin)) continue;
             text.removeAttribute("visibility");
             group.removeAttribute("visibility");
             placed = true;
@@ -538,6 +539,7 @@ globalThis.pedigree = (() => {
       ["Egyedi felmenők",m.unique,null,"Ugyanaz a személy egyszer számít."],
       ["Generációs mélység",m.reached,m.depth,`Teljesen kitöltött az első ${m.full} generáció.`],
       ["Igazolt kapcsolatok",m.verified,m.links,"Eredeti irat vagy ellenőrzött oldalkép alapján."],
+      ...(m.hypotheses ? [["Feltételezett kapcsolatok",m.hypotheses,m.links,"A legyezőn rombusz jelöli a még vizsgált rokoni kapcsolatokat."]] : []),
       ["Ellenőrzésre váró kapcsolatok",m.reported,m.links,"Közölt vagy importált kapcsolatok."],
       ["Nyitott kérdések",other.questions,other.questions_total,"A megjeleníthető kérdésjegyzékben."],
       ["Dokumentált életúti események",m.events,null,"Ellenőrzött események az egyedi felmenők körében."],
@@ -577,6 +579,7 @@ globalThis.pedigree = (() => {
       </div>
       ${Object.keys(graph.branches).length ? `<ul class="ped-branches" aria-label="Családi ágak">${Object.entries(graph.branches).map(([id,name]) =>
         `<li data-branch="${escape(id)}" data-branch-tone="${branchTone(graph,id)}"><span aria-hidden="true"></span>${escape(name)}</li>`).join("")}</ul>` : ""}
+      <div class="ped-hypotheses" hidden></div>
       <div class="ped-scroll" tabindex="0" role="region" aria-label="Családfa. A nyílbillentyűkkel mozgatható."><div class="ped-geometry"></div></div>
       <section class="ped-siblings" aria-label="Testvérek generációnként" hidden></section>
       ${graph.research_candidates?.length ? `<details class="ped-candidates"><summary><span>${graph.research_candidates.length}</span> lehetséges rokon</summary><p>Még vizsgáljuk, hogyan kapcsolódhatnak a családhoz. Válassz egy nevet, és nézd meg, mit tudunk róla.</p><div></div></details>` : ""}
@@ -667,12 +670,17 @@ globalThis.pedigree = (() => {
       person.querySelector("h2").focus();
     }
 
+    function zoomLimit() {
+      if (view !== "fan") return 3;
+      return Math.max(3, Math.min(8, Math.ceil(2600 / scroller.clientWidth)));
+    }
+
     function scaleBy(next,center = true) {
       const oldWidth = canvas.offsetWidth;
       const oldHeight = canvas.offsetHeight;
       const x = scroller.scrollLeft+scroller.clientWidth/2;
       const y = scroller.scrollTop+scroller.clientHeight/2;
-      zoom = next;
+      zoom = Math.min(zoomLimit(), next);
       const svg = canvas.querySelector("svg");
       if (!svg) return;
       const natural = Number(svg.getAttribute("width"));
@@ -680,7 +688,7 @@ globalThis.pedigree = (() => {
       canvas.style.width = (size*zoom) + "px";
       svg.style.width = "100%";
       svg.style.height = "auto";
-      if (view === "fan") fitFanLabels(svg,size/svg.viewBox.baseVal.width);
+      if (view === "fan") fitFanLabels(svg,size/svg.viewBox.baseVal.width,zoom);
       if (view === "vertical") {
         const names = svg.querySelectorAll(".vertical-name");
         for (const name of names) {
@@ -695,7 +703,7 @@ globalThis.pedigree = (() => {
       }
       q("output").value = Math.round(zoom*100) + "%";
       q('[data-scale="-1"]').disabled = zoom <= .5;
-      q('[data-scale="1"]').disabled = zoom >= 3;
+      q('[data-scale="1"]').disabled = zoom >= zoomLimit();
     }
 
     function refreshSiblings() {
@@ -754,9 +762,23 @@ globalThis.pedigree = (() => {
       refreshCandidates();
       const legend = q(".ped-branches");
       if (legend) legend.hidden = !current.some(row => row.branch);
+      const candidates = current.filter(row => row.id && row.status === "hypothesis");
+      const candidateLinks = q(".ped-hypotheses");
+      candidateLinks.hidden = !candidates.length || view !== "fan";
+      candidateLinks.innerHTML = candidates.map(row =>
+        `<button class="ped-text-link" data-slot="${row.index}" aria-label="${escape(label(graph,row))}">◇ ${row.index}. ${escape(titleFor(graph,row))}</button>`).join("");
       setActive(current.some(row => row.index === Number(id)) ? id : 1);
       scaleBy(1,false);
       scroller.scrollTo((scroller.scrollWidth-scroller.clientWidth)/2,view === "vertical" ? scroller.scrollHeight : 0);
+      if (view === "fan" && candidates.some(row => row.index === active)) focusCandidate();
+    }
+
+    function focusCandidate() {
+      scaleBy(zoomLimit(),false);
+      const sector = canvas.querySelector(`[data-slot="${active}"] path`).getBoundingClientRect();
+      const frame = scroller.getBoundingClientRect();
+      scroller.scrollBy((sector.left + sector.right - frame.left - frame.right) / 2,
+        (sector.top + sector.bottom - frame.top - frame.bottom) / 2);
     }
 
     node.addEventListener("click",event => {
@@ -788,6 +810,10 @@ globalThis.pedigree = (() => {
         event.preventDefault();
         if (!pointerMoved) {
           setActive(button.dataset.slot);
+          if (button.closest(".ped-hypotheses")) {
+            focusCandidate();
+            return;
+          }
           if (button.closest("svg") && event.pointerType === "touch" && touched !== button) {
             touched = button;
             showCard(button,event);
@@ -804,7 +830,7 @@ globalThis.pedigree = (() => {
       else if (button.hasAttribute("data-siblings")) { showSiblings = !showSiblings; refresh(active); }
       else if (button.dataset.treeView) { view = button.dataset.treeView; refresh(active); }
       else if (button.dataset.scale) {
-        scaleBy(button.dataset.scale === "reset" ? 1 : Math.min(3,Math.max(.5,zoom+.25*Number(button.dataset.scale))));
+        scaleBy(button.dataset.scale === "reset" ? 1 : Math.max(.5,zoom+.25*Number(button.dataset.scale)));
       } else if (button.hasAttribute("data-branch-in")) {
         root = current.find(row => row.index === active).id;
         refresh();
@@ -883,7 +909,7 @@ globalThis.pedigree = (() => {
     return `<ul class="coverage-strips">${Object.entries(graph.branches).map(([id,name]) => {
       const generations = Array.from({length:reached-1},(_,i) => {
         const subset = all.filter(row => row.branch === id && row.generation === i+2);
-        const known = subset.filter(row => row.id).length;
+      const known = subset.filter(row => row.id && !["hypothesis","disputed"].includes(row.status)).length;
         const caption = `${i+2}. generáció, ${known} ismert őshely ${subset.length} helyből`;
         return `<li title="${caption}" aria-label="${caption}"><span>${i+2}.</span> <span>${known}/${subset.length}</span></li>`;
       });
