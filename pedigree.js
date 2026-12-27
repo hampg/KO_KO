@@ -6,7 +6,7 @@ globalThis.pedigree = (() => {
   })[char]);
   const statusNames = {
     verified:"Eredeti forrással igazolt", reported:"Közölt, ellenőrzésre vár",
-    hypothesis:"Erős kutatási hipotézis", disputed:"Vitatott", unknown:"Ismeretlen őshely",
+    hypothesis:"Feltételezett rokonság", disputed:"Vitatott", unknown:"Ismeretlen őshely",
   };
   const glyph = { verified:"●", reported:"◐", hypothesis:"◇", disputed:"×", unknown:"○" };
   const ordinal = new Intl.NumberFormat("hu");
@@ -129,7 +129,7 @@ globalThis.pedigree = (() => {
       const distinct = kind => [...new Map(refs(kind).map(other => [other.publication_id,other])).values()];
       const url = other => "#tetel/" + encodeURIComponent(other.publication_id) + "/" + other.version;
       return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text, withheld:row.facts.withheld,
-        birthDate:row.facts.birth_date || row.facts.birth,
+        birthDate:row.facts.birth_date || row.facts.birth, fanNote:row.facts.fan_note,
         names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
         places:distinct("place").map(place => place.title), events:distinct("life_event").filter(event => !event.facts.superseded_by).map(event => ({
           label:event.title,date:event.facts.date,detail:[event.text,event.facts.place_note].filter(Boolean).join(" · "),
@@ -763,10 +763,16 @@ globalThis.pedigree = (() => {
       const legend = q(".ped-branches");
       if (legend) legend.hidden = !current.some(row => row.branch);
       const candidates = current.filter(row => row.id && row.status === "hypothesis");
+      const leads = (graph.research_candidates || []).map(id => graph.people[id])
+        .filter(entry => entry?.fanNote && (!branch || entry.branch === branch));
       const candidateLinks = q(".ped-hypotheses");
-      candidateLinks.hidden = !candidates.length || view !== "fan";
-      candidateLinks.innerHTML = candidates.map(row =>
+      candidateLinks.hidden = (!candidates.length && !leads.length) || view !== "fan";
+      const names = candidates.map(row =>
         `<button class="ped-text-link" data-slot="${row.index}" aria-label="${escape(label(graph,row))}">◇ ${row.index}. ${escape(titleFor(graph,row))}</button>`).join("");
+      const research = leads.map(entry =>
+        `<button type="button" class="ped-text-link" data-candidate="${escape(entry.id)}">${escape(entry.name)} · ${escape(entry.fanNote)}</button>`).join("");
+      candidateLinks.innerHTML = (names ? '<strong>Felmenőjelöltek</strong>' + names : '') +
+        (research ? '<strong>Kapcsolódó személyek · nyitott azonosítás</strong>' + research : '');
       setActive(current.some(row => row.index === Number(id)) ? id : 1);
       scaleBy(1,false);
       scroller.scrollTo((scroller.scrollWidth-scroller.clientWidth)/2,view === "vertical" ? scroller.scrollHeight : 0);
@@ -802,8 +808,9 @@ globalThis.pedigree = (() => {
         closeCard();
         const entry = graph.people[button.dataset.candidate];
         for (const element of canvas.querySelectorAll("[data-slot]")) element.classList.remove("is-selected");
-        person.innerHTML = '<p class="subtext">◇ Lehetséges rokon · a kapcsolatot még vizsgáljuk</p>' + details(graph,entry,null,refs) +
+        person.innerHTML = '<p class="subtext">' + escape(entry.fanNote || 'Lehetséges rokon · a kapcsolatot még vizsgáljuk') + '</p>' + details(graph,entry,null,refs) +
           (view === "vertical" && showSiblings ? siblingDetails(graph,{id:entry.id,generation:null}) : "");
+        person.querySelector("h2")?.focus();
         return;
       }
       if (button.dataset.slot) {
