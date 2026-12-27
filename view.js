@@ -749,6 +749,11 @@ function atlasActivateNameSearch() {
 }
 
 function atlasPerson(row, person) {
+  const spouses = linked(row,"relationship")
+    .filter(edge => ["partners","marriage"].includes(edge.facts.relationship) &&
+      edge.facts.certainty === "supported" && ["facsimile","original"].includes(edge.facts.verification))
+    .flatMap(edge => refsOf(edge,"person"))
+    .filter(other => other !== row && !other.facts.withheld);
   const events = linked(row,"life_event").filter(event => !event.facts.superseded_by && (event.facts.date || refsOf(event,"place").length))
     .sort((a,b) => (a.facts.date || "9999").localeCompare(b.facts.date || "9999"));
   const status = atlasYears(row);
@@ -770,6 +775,7 @@ function atlasPerson(row, person) {
     '<article class="record atlas-person-record">' + pedigree.details(namedTree,
       {...person,url:null,life_dates:[],events:[]},null,{person: id => namedTree.people[id]?.url},
       {showTitle:false}) + pedigree.siblingDetails(namedTree,person,true) + '</article>' +
+    panelLinks("Házastársak",[...new Set(spouses)]) +
     (edition.private_atlas ? panelLinks("Közölt családi kapcsolatok",refsOf(row,"person")) : "") +
     panelLinks("Képek és iratok",linked(row,"document").sort((a,b) =>
       (a.facts.collection_order ?? Infinity) - (b.facts.collection_order ?? Infinity) || inResearchOrder(b,a)));
