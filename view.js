@@ -22,7 +22,7 @@ function atlasSetup() {
   document.body.classList.add("atlas-site");
   document.title = "KO_KO · Családi atlasz";
   const mast = document.querySelector(".family-mast");
-  // The navigation wraps at intermediate widths and has two rows on phones.
+  // Keep scroll targets below the header as its height changes.
   new ResizeObserver(() => {
     document.documentElement.style.setProperty("--mast-height", mast.offsetHeight + "px");
   }).observe(mast);
@@ -39,6 +39,46 @@ function atlasSetup() {
     ["#dokumentumok","Képek és iratok"], ["#hatter","Háttérolvasmányok"], ["#muhely","Hogyan kutatunk?"],
   ].map(([url,label]) => '<a href="' + url + '">' + label + '</a>').join("") +
     (participation ? '<a class="atlas-participate" href="#kozremukodes">Emlék megosztása</a>' : '');
+  menu.id = "atlas-menu";
+  const tools = mast.querySelector(".mast-tools");
+  tools.insertAdjacentHTML("beforeend", '<button type="button" class="icon-control atlas-menu-toggle" ' +
+    'aria-label="Menü" aria-expanded="false" aria-controls="atlas-menu">' +
+    '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">' +
+    '<path d="M2 5h18 M2 11h18 M2 17h18"/></svg></button>');
+  const toggle = tools.querySelector(".atlas-menu-toggle");
+  const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+  const closeMenu = () => {
+    if (isOpen()) toggle.setAttribute("aria-expanded", "false");
+  };
+  toggle.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(!isOpen()));
+  });
+  menu.addEventListener("click", event => {
+    if (!isOpen() || !event.target.closest("a")) return;
+    closeMenu();
+    if (event.detail === 0) toggle.focus({preventScroll:true});
+  });
+  const dismissOutside = event => {
+    if (!toggle.contains(event.target) && !menu.contains(event.target)) closeMenu();
+  };
+  document.addEventListener("pointerdown", dismissOutside);
+  document.addEventListener("focusin", dismissOutside);
+  mast.addEventListener("keydown", event => {
+    if (event.key === "Escape" && isOpen()) {
+      closeMenu();
+      toggle.focus();
+    }
+  });
+  window.addEventListener("hashchange", closeMenu);
+  const narrow = window.matchMedia("(max-width: 760px)");
+  const arrangeMenu = () => {
+    closeMenu();
+    // On phones, Tab should move from the toggle to the first menu item.
+    if (narrow.matches) tools.after(menu);
+    else tools.before(menu);
+  };
+  narrow.addEventListener("change", arrangeMenu);
+  arrangeMenu();
   const footer = document.querySelector("footer");
   footer.insertAdjacentHTML("beforeend",'<nav aria-label="További nézetek">' +
     ['forrasok','naplo','kerdesek','archivum'].map(route =>
@@ -1259,16 +1299,8 @@ function render() {
   atlasDestroyMaps();
   const [route, id, version] = location.hash.slice(1).split("/");
   for (const link of document.querySelectorAll(".family-mast nav a")) {
-    if (link.hash.slice(1) === (route || "")) {
-      link.setAttribute("aria-current", "page");
-      const menu = link.parentElement;
-      if (menu.scrollWidth > menu.clientWidth) {
-        const bounds = menu.getBoundingClientRect();
-        const item = link.getBoundingClientRect();
-        if (item.left < bounds.left) menu.scrollLeft += item.left - bounds.left;
-        if (item.right > bounds.right) menu.scrollLeft += item.right - bounds.right;
-      }
-    } else link.removeAttribute("aria-current");
+    if (link.hash.slice(1) === (route || "")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
   if (route === "kozremukodes" && participation) {
     participationPage(id, version);
