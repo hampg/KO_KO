@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23262626'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial' font-size='34' font-weight='700' fill='white'%3EK%3C/text%3E%3C/svg%3E">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-cKQbOi0O/6dFmKZKv8Vw1EcrkPQBZVvS8MEuGXFf+Qg=' 'sha256-srus3/lkPQv/fGcO9AIcgwW7feMfImH3jzJlxgFmSYE=' 'sha256-nLwvS16NdFj2NYRBJ3cHZJ3hbWzIvctaPsYva1PkBFE=' 'sha256-zENVUAmXVl7DItOUBzgj+MpBvVrbLIhHGjChRcWBV7o=' 'sha256-/kPRieNcLvIWa5FzRhVW5RaNvIsfF6NlrCxIgWo+mkM=' 'sha256-Mb27A4ALZOUo7Ti9YYgiILhgrDLW+/danSze7bGWtVg='; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' file: data: blob: https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-cKQbOi0O/6dFmKZKv8Vw1EcrkPQBZVvS8MEuGXFf+Qg=' 'sha256-srus3/lkPQv/fGcO9AIcgwW7feMfImH3jzJlxgFmSYE=' 'sha256-nLwvS16NdFj2NYRBJ3cHZJ3hbWzIvctaPsYva1PkBFE=' 'sha256-zENVUAmXVl7DItOUBzgj+MpBvVrbLIhHGjChRcWBV7o=' 'sha256-/kPRieNcLvIWa5FzRhVW5RaNvIsfF6NlrCxIgWo+mkM=' 'sha256-MD5ODd94/H8DEmhpG0OU6Nud4lJ1ZYNeSc1Y4evN+j4='; style-src 'self' 'unsafe-inline'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' file: data: blob: https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>KO_KO · Családi atlasz</title>
 <style>:root {
   color-scheme: light;
@@ -63,6 +63,10 @@ a, input, select, button, textarea { font: inherit }
 main:focus, [tabindex="-1"]:focus:not(:focus-visible) { outline: none }
 .shell { width: min(100% - 64px, 1180px); margin-inline: auto }
 .mast { background: var(--surface); border-bottom: 1px solid var(--line) }
+@media screen {
+  html { scroll-padding-top: var(--mast-height, 0px) }
+  .family-mast { position: sticky; top: 0; z-index: 5 }
+}
 .mast-inner { display: flex; justify-content: space-between; align-items: center; min-height: 51px; gap: 12px; border-bottom: 1px solid var(--line) }
 .brand { text-decoration: none; display: inline-flex; align-items: center; gap: 9px; font-weight: 500; letter-spacing: -.03em }
 .brand svg { color: var(--accent); flex: none }
@@ -831,7 +835,7 @@ meter::-moz-meter-bar { background: var(--control) }
   .atlas-site .atlas-hero { min-height: 0; }
   .atlas-site .atlas-hero-copy { padding: 1.35rem; }
   .atlas-site .atlas-hero h1 { font-size: clamp(2.5rem,12vw,3.4rem); }
-  .atlas-site .family-mast nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+  .atlas-site .family-mast nav.links { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
   .atlas-site .family-mast nav a { flex: 0 0 auto; min-height: 44px; }
   .atlas-site .restored-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .55rem; margin-block: .8rem 1.2rem; }
   .atlas-site .restored-search label { grid-column: 1 / -1; }
@@ -1102,7 +1106,7 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-review .panel { padding: 0; border: 0; }
 .atlas-review .panel h2 { font-size: 1.2rem; }
 @media (min-width: 900px) {
-  .atlas-place-layout .atlas-figure { position: sticky; top: .8rem; }
+  .atlas-place-layout .atlas-figure { position: sticky; top: calc(var(--mast-height, 0px) + .8rem); }
   .atlas-review dl > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1.2rem; }
 }
 @media (max-width: 700px) {
@@ -2184,6 +2188,10 @@ function atlasSetup() {
   document.body.classList.add("atlas-site");
   document.title = "KO_KO · Családi atlasz";
   const mast = document.querySelector(".family-mast");
+  // The navigation wraps at intermediate widths and has two rows on phones.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--mast-height", mast.offsetHeight + "px");
+  }).observe(mast);
   const brand = mast.querySelector(".brand");
   brand.innerHTML = '<strong>KO_KO</strong>';
   if (edition.private_atlas) {
@@ -3417,8 +3425,16 @@ function render() {
   atlasDestroyMaps();
   const [route, id, version] = location.hash.slice(1).split("/");
   for (const link of document.querySelectorAll(".family-mast nav a")) {
-    if (link.hash.slice(1) === (route || "")) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+    if (link.hash.slice(1) === (route || "")) {
+      link.setAttribute("aria-current", "page");
+      const menu = link.parentElement;
+      if (menu.scrollWidth > menu.clientWidth) {
+        const bounds = menu.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.left < bounds.left) menu.scrollLeft += item.left - bounds.left;
+        if (item.right > bounds.right) menu.scrollLeft += item.right - bounds.right;
+      }
+    } else link.removeAttribute("aria-current");
   }
   if (route === "kozremukodes" && participation) {
     participationPage(id, version);

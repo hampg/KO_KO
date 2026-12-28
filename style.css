@@ -55,6 +55,10 @@ a, input, select, button, textarea { font: inherit }
 main:focus, [tabindex="-1"]:focus:not(:focus-visible) { outline: none }
 .shell { width: min(100% - 64px, 1180px); margin-inline: auto }
 .mast { background: var(--surface); border-bottom: 1px solid var(--line) }
+@media screen {
+  html { scroll-padding-top: var(--mast-height, 0px) }
+  .family-mast { position: sticky; top: 0; z-index: 5 }
+}
 .mast-inner { display: flex; justify-content: space-between; align-items: center; min-height: 51px; gap: 12px; border-bottom: 1px solid var(--line) }
 .brand { text-decoration: none; display: inline-flex; align-items: center; gap: 9px; font-weight: 500; letter-spacing: -.03em }
 .brand svg { color: var(--accent); flex: none }
@@ -823,7 +827,7 @@ meter::-moz-meter-bar { background: var(--control) }
   .atlas-site .atlas-hero { min-height: 0; }
   .atlas-site .atlas-hero-copy { padding: 1.35rem; }
   .atlas-site .atlas-hero h1 { font-size: clamp(2.5rem,12vw,3.4rem); }
-  .atlas-site .family-mast nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+  .atlas-site .family-mast nav.links { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
   .atlas-site .family-mast nav a { flex: 0 0 auto; min-height: 44px; }
   .atlas-site .restored-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .55rem; margin-block: .8rem 1.2rem; }
   .atlas-site .restored-search label { grid-column: 1 / -1; }
@@ -1094,7 +1098,7 @@ meter::-moz-meter-bar { background: var(--control) }
 .atlas-review .panel { padding: 0; border: 0; }
 .atlas-review .panel h2 { font-size: 1.2rem; }
 @media (min-width: 900px) {
-  .atlas-place-layout .atlas-figure { position: sticky; top: .8rem; }
+  .atlas-place-layout .atlas-figure { position: sticky; top: calc(var(--mast-height, 0px) + .8rem); }
   .atlas-review dl > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1.2rem; }
 }
 @media (max-width: 700px) {

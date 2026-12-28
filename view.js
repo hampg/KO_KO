@@ -22,6 +22,10 @@ function atlasSetup() {
   document.body.classList.add("atlas-site");
   document.title = "KO_KO · Családi atlasz";
   const mast = document.querySelector(".family-mast");
+  // The navigation wraps at intermediate widths and has two rows on phones.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--mast-height", mast.offsetHeight + "px");
+  }).observe(mast);
   const brand = mast.querySelector(".brand");
   brand.innerHTML = '<strong>KO_KO</strong>';
   if (edition.private_atlas) {
@@ -1255,8 +1259,16 @@ function render() {
   atlasDestroyMaps();
   const [route, id, version] = location.hash.slice(1).split("/");
   for (const link of document.querySelectorAll(".family-mast nav a")) {
-    if (link.hash.slice(1) === (route || "")) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+    if (link.hash.slice(1) === (route || "")) {
+      link.setAttribute("aria-current", "page");
+      const menu = link.parentElement;
+      if (menu.scrollWidth > menu.clientWidth) {
+        const bounds = menu.getBoundingClientRect();
+        const item = link.getBoundingClientRect();
+        if (item.left < bounds.left) menu.scrollLeft += item.left - bounds.left;
+        if (item.right > bounds.right) menu.scrollLeft += item.right - bounds.right;
+      }
+    } else link.removeAttribute("aria-current");
   }
   if (route === "kozremukodes" && participation) {
     participationPage(id, version);
