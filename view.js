@@ -95,6 +95,7 @@ function atlasFamilyRows() {
 }
 
 function atlasYears(person) {
+  if (person.facts.vgss_years) return person.facts.vgss_years;
   const events = linked(person,"life_event").filter(event => !event.facts.superseded_by);
   const birth = (person.facts.birth_date || person.facts.birth || events.find(row => row.title.startsWith("Születés"))?.facts.date)?.slice(0,4);
   const death = (person.facts.death_date || events.find(row => row.title === "Halálozás" || row.title.endsWith(" halálozása"))?.facts.date)?.slice(0,4);
@@ -359,6 +360,7 @@ function sourceLinks(row, compact = false) {
     seen.add(url);
     const host = url.split("/")[2].toLowerCase();
     const label = catalogue_only ? catalogue_label || "Levéltári tájékoztató" :
+      host === "genealogie-datenbank.vgss.de" ? "VGSS · adatlap (bejelentkezéssel)" :
       host.includes("familysearch") ? "FamilySearch · eredeti bejegyzés" :
       host.includes("descopera") ? "Descoperă · levéltári kötet" :
       host.includes("arcanum") ? "Arcanum · eredeti oldal" :
@@ -800,6 +802,8 @@ function atlasActivateNameSearch() {
 }
 
 function atlasPerson(row, person) {
+  const positions = row.facts.vgss_positions;
+  const vgss = row.facts.vgss_id && refsOf(row,"source").find(source => source.facts.vgss_id === row.facts.vgss_id);
   const spouses = linked(row,"relationship")
     .filter(edge => ["partners","marriage"].includes(edge.facts.relationship) &&
       edge.facts.certainty === "supported" && ["facsimile","original"].includes(edge.facts.verification))
@@ -811,8 +815,11 @@ function atlasPerson(row, person) {
   return '<header class="atlas-person-head"><p class="atlas-kicker">' +
     esc(refsOf(row,"branch")[0]?.title || "Családfa") + '</p><h1>' + esc(row.title) + '</h1>' +
     (status ? '<p>' + esc(status) + '</p>' : '') +
+    (positions ? '<p class="subtext">KO_KO őshely · ' + positions.join(", ") +
+      (row.facts.ancestor_candidate ? ' · Felmenőjelölt' : '') + '</p>' : '') +
     '<div class="atlas-actions">' +
     atlasTreeLink(row,"atlas-primary") +
+    (vgss ? originalLink(vgss,"VGSS-adatlap · bejelentkezéssel") : "") +
     atlasLink("#csaladfa/nevjegyzek","Összes név") + '</div></header>' +
     (events.length ? '<section class="atlas-life-section"><h2>Életút</h2><ol class="atlas-life">' + events.map(event => {
       const place = refsOf(event,"place")[0];
@@ -1310,15 +1317,21 @@ function render() {
   } else if (route === "csaladfa") {
     const graph = namedTree || outline || pedigree.releaseTree(byId);
     const branch = id === "ag" ? graph.branch_slots?.[version] : undefined;
+    const kleinRoot = records.find(row => row.kind === "person" && row.facts.vgss_id === "I002407");
+    const focus = byId.get(id);
+    const subtree = version === "felmenok" || focus?.facts.vgss_positions?.some(slot => slot > 255)
+      ? kleinRoot?.publication_id : undefined;
     content.innerHTML = (richEdition ? atlasHead("Családfa",
       "A legyezőn középről kifelé haladva a szülőket, a nagyszülőket, majd a dédszülőket látod. Válassz egy nevet az életútjához.",
-      atlasLink("#csaladfa/nevjegyzek","Összes név")) : heading("Családfa")) + (localResearch || localParentLabels ?
+      '<div class="atlas-actions">' + atlasLink("#csaladfa/nevjegyzek","Összes név") + (kleinRoot ?
+        atlasLink("#csaladfa/" + kleinRoot.publication_id + "/felmenok","Klein és Kaufmann · 7 nemzedék") : "") +
+        '</div>') : heading("Családfa")) + (localResearch || localParentLabels ?
       '<p class="subtext">Gazdai névelőnézet. A nevek internetes közlése még elbírálásra vár.</p>' : '') + (outline ?
       '<p>A rajz az anyai kiindulópont első két felmenői nemzedékét mutatja. A kijelölt helyek a családi örökségként átvett családfából ismert kapcsolatokat jelölik.</p>' : '') +
       (namedTree && !richEdition ? '<p>A félig telt kör és a szaggatott vonal családi közlésből ismert kapcsolatot jelöl. A családfa és az adatlapok az ellenőrzött, közölhető adatokat mutatják.</p>' : '') +
       (graph.roots.length ? '<div id="pedigree"></div>' : empty);
     if (graph.roots.length) pedigree.mount(content.querySelector("#pedigree"), graph,
-      {person: person => graph.people[person]?.url}, {person: branch ? undefined : id, branch}, progress);
+      {person: person => graph.people[person]?.url}, {person: branch ? undefined : id, branch, subtree}, progress);
   } else if (route === "tetel") {
     const row = byId.get(id);
     // A korábbi hivatkozások a javított adatlapot nyitják meg.

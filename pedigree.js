@@ -129,7 +129,7 @@ globalThis.pedigree = (() => {
       const distinct = kind => [...new Map(refs(kind).map(other => [other.publication_id,other])).values()];
       const url = other => "#tetel/" + encodeURIComponent(other.publication_id) + "/" + other.version;
       return [row.publication_id,{id:row.publication_id, name:row.title, description:row.text, withheld:row.facts.withheld,
-        birthDate:row.facts.birth_date || row.facts.birth, fanNote:row.facts.fan_note,
+        birthDate:row.facts.birth_date || row.facts.birth, fanNote:row.facts.fan_note, vgssPositions:row.facts.vgss_positions,
         names: row.facts.name_variant ? [row.facts.name_variant] : [], life: row.facts.date, url:url(row),
         places:distinct("place").map(place => place.title), events:distinct("life_event").filter(event => !event.facts.superseded_by).map(event => ({
           label:event.title,date:event.facts.date,detail:[event.text,event.facts.place_note].filter(Boolean).join(" · "),
@@ -515,6 +515,7 @@ globalThis.pedigree = (() => {
     body += person.life_dates?.length ? `<p>${person.life_dates.map(item => escape(item.label + " · " + historicalDate(item.date))).join(" · ")}</p>` : "";
     body += person.life ? `<p>${escape(historicalDate(person.life))}</p>` : "";
     body += person.description ? `<p>${escape(person.description)}</p>` : "";
+    if (slot && person.vgssPositions) body += `<p class="subtext">KO_KO őshely · ${person.vgssPositions.join(", ")}</p>`;
     body += person.names?.length ? `<p class="subtext">${person.names.map(escape).join(" · ")}</p>` : "";
     body += boxes("Rokonság",relations);
     body += boxes("Életút",(person.events || []).map(event => [
@@ -764,7 +765,8 @@ globalThis.pedigree = (() => {
       if (legend) legend.hidden = !current.some(row => row.branch);
       const candidates = current.filter(row => row.id && row.status === "hypothesis");
       const leads = (graph.research_candidates || []).map(id => graph.people[id])
-        .filter(entry => entry?.fanNote && (!branch || entry.branch === branch));
+        .filter(entry => entry?.fanNote && (isOriginal || entry.branch === graph.people[root].branch) &&
+          (!branch || entry.branch === branch));
       const candidateLinks = q(".ped-hypotheses");
       candidateLinks.hidden = (!candidates.length && !leads.length) || view !== "fan";
       const names = candidates.map(row =>

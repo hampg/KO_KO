@@ -9,6 +9,7 @@ const recordKinds = {
   correction:"Helyesbítések", life_event:"Életúti események", task:"További teendők",
 };
 const factLabels = {
+  genealogy_database:"Családtörténeti adatbázis adata",
   local_history_webpage:"Helytörténeti írás", full_pdf_biographical_entry:"Életrajz a nyomtatott kötetben",
   printed_obituary_image_checked:"A gyászjelentés oldalán ellenőrizve", memorial_webpage:"Sírhely adatlapja",
   supported:"Forrásokkal alátámasztott", provisional:"Előzetes megállapítás", disputed:"Ellentmondó adatok",
